@@ -1,4 +1,4 @@
-package src.es.deusto.ingenieria.g23.jbdc;
+package es.deusto.ingenieria.g23.jbdc;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -30,7 +30,6 @@ public class GestorBD {
 	private static final String SQLITE_FILE = "refugio.db";
     protected static final String CONNECTION_STRING = "jdbc:sqlite:" + SQLITE_FILE;
 
-    
     public GestorBD() {
 	}
     
@@ -62,7 +61,6 @@ public class GestorBD {
     		System.err.format("[DB] Error al preparar el archivo de BBDD: %s\n", e.getMessage());
     	}
     	
-    	
     	String sqlAnimal = "CREATE TABLE ANIMAL ("
     			+ "ID_ANIMAL TEXT PRIMARY KEY NOT NULL UNIQUE, "
     			+ "NOMBRE TEXT NOT NULL, "
@@ -93,7 +91,6 @@ public class GestorBD {
     			+ "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
     			+ "FOREIGN KEY(DNI_PERSONA) REFERENCES PERSONA(DNI) ON DELETE CASCADE)";
     	
-    			
     	String sqlSolicitudAdopcion = "CREATE TABLE SOLICITUD_ADOPCION ("
     			+ "ID_SOLICITUD TEXT PRIMARY KEY NOT NULL UNIQUE, "
     			+ "ID_ANIMAL TEXT NOT NULL, "
@@ -114,8 +111,7 @@ public class GestorBD {
         }
     }
     	
-    
-// IAG (GEMINI) Me ha creado solamente el codigo de try connection = con... (Modificacion: he añadido los set(_, get))
+    // IAG (GEMINI) Me ha creado solamente el codigo de try connection = con... (Modificacion: he añadido los set(_, get))
     
     // Metodos para Persona
     public boolean insertarPersona(Persona p) {
@@ -154,11 +150,10 @@ public class GestorBD {
         	pstmt.setString(1, dni);
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.format("[DB] Error al modificar persona: %s\n", e.getMessage());
+            System.err.format("[DB] Error al eliminar persona: %s\n", e.getMessage());
             return false;
         }
     }
-    
     
     // Metodos para Animal
     public boolean insertarAnimal(Animal a, String dniAdoptante) {
@@ -222,7 +217,7 @@ public class GestorBD {
         }
     }
     
-    //Metodos para Citas
+    // Metodos para Citas
     public boolean insertarCita(CitaAgenda c) {
         String sql = "INSERT INTO CITAS (ID_CITA, FECHA_HORA, TIPO_CITA, ESTADO, ID_ANIMAL, DNI_PERSONA) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
@@ -333,7 +328,6 @@ public class GestorBD {
             	
             	a.cargarFotosAutomaticamente();
             	animales.add(a);	
-            
             }
         } catch (SQLException e) {
             System.err.format("[DB] Error al recuperar animales: %s\n", e.getMessage());
@@ -341,9 +335,8 @@ public class GestorBD {
         return animales;
     }
     
-    
     public List<Persona> getPersona(){
-    		List<Persona> personas = new ArrayList<>();
+    	List<Persona> personas = new ArrayList<>();
         String sql = "SELECT * FROM PERSONA;";
 
         try (Connection con = conectar();
@@ -360,14 +353,12 @@ public class GestorBD {
                 );
             	
             	personas.add(a);	
-            
             }
         } catch (SQLException e) {
             System.err.format("[DB] Error al recuperar personas: %s\n", e.getMessage());
         }
         return personas;
     }
-    
     
     public List<CitaAgenda> getCitas() {
         List<CitaAgenda> citas = new ArrayList<>();
@@ -425,7 +416,6 @@ public class GestorBD {
         return solicitudes;
     }
     
-    
     // Getter por ID
     public Persona getPersonaPorDni(String dni) {
         Persona persona = null;
@@ -454,7 +444,6 @@ public class GestorBD {
         return persona;
     }
 
-    
     public Animal getAnimalPorId(String idAnimal) {
         Animal animal = null;
         String sql = "SELECT * FROM ANIMAL WHERE ID_ANIMAL = ? LIMIT 1;";
@@ -549,7 +538,6 @@ public class GestorBD {
         return solicitud;
     }
     
- 
     public void borrarBBDD() {
         String sql1 = "DROP TABLE IF EXISTS SOLICITUD_ADOPCION;";
         String sql2 = "DROP TABLE IF EXISTS CITAS;";
@@ -577,15 +565,13 @@ public class GestorBD {
         }
     }
     
-    
-    // DATOS		        
-   // mocks animal IAG Gemini (los mismos que estan en la clase PantallaAdministracion)
-     
-     public static List<Animal> cargarAnimalesPrueba() {
-		 List<String> fotosPruebaToby = new ArrayList<>();
-		 fotosPruebaToby.add("resources/images/A001.png");
-		 fotosPruebaToby.add("resources/images/A0012.png");
-	     List<String> fotosPruebaLuna = new ArrayList<>();
+    // DATOS
+    // mocks animal IAG Gemini (los mismos que estan en la clase PantallaAdministracion)
+    public static List<Animal> cargarAnimalesPrueba() {
+        List<String> fotosPruebaToby = new ArrayList<>();
+        fotosPruebaToby.add("resources/images/A001.png");
+        fotosPruebaToby.add("resources/images/A0012.png");
+        List<String> fotosPruebaLuna = new ArrayList<>();
         fotosPruebaLuna.add("resources/images/A002.png");
         fotosPruebaLuna.add("resources/images/A0022.png");
         fotosPruebaLuna.add("resources/images/A0023.png");
@@ -606,40 +592,36 @@ public class GestorBD {
         fotosPruebaTito.add("resources/images/A007.png");
         fotosPruebaTito.add("resources/images/A0071.png");
      
-     List<Animal> mocks = new ArrayList<>();
+        List<Animal> mocks = new ArrayList<>();
 
-	    mocks.add(new Animal("A001", "Toby", Especie.PERRO, "Mestizo", LocalDate.of(2022, 5, 10), EstadoAnimal.DISPONIBLE,"Es un perro miedoso",true,true,fotosPruebaToby));
-	    mocks.add(new Animal("A002", "Luna", Especie.GATO, "Siamés", LocalDate.of(2023, 8, 20), EstadoAnimal.EN_ACOGIDA, "Es una gata que trepa muy bien",false, true,fotosPruebaLuna));
-	    mocks.add(new Animal("A003", "Max", Especie.PERRO, "Labrador", LocalDate.of(2021, 2, 15), EstadoAnimal.ADOPTADO,"Es un perro jugueton",true,false,fotosPruebaMax));
-	    mocks.add(new Animal("A004", "Kivi", Especie.PERRO, "Galgo", LocalDate.of(2016, 3, 15), EstadoAnimal.ADOPTADO,"Le encanta correr pero se cansa rápido",false, false,fotosPruebaKivi ));
-	    mocks.add(new Animal("A005", "Coco", Especie.LORO, "Guacamayo", LocalDate.of(2007, 6, 8), EstadoAnimal.DISPONIBLE, "Le gusta cantar Rosalia", false, true, fotosPruebaCoco));
-	    mocks.add(new Animal("A006", "Anubis", Especie.GATO, "Sphynx", LocalDate.of(2018, 9, 8), EstadoAnimal.DISPONIBLE, "Es un gato muy cariñoso. Además no suelta pelos", true, true, fotosPruebaAnubis));
-	    mocks.add(new Animal("A007", "Tito", Especie.LORO, "Cacatúa", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Es un loro muy inteligente y expresivo", false, false, fotosPruebaTito));
-	    mocks.add(new Animal("A008", "Calamardo", Especie.OTRO, "Calamar", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Toca el clarinete", false, false, fotosPruebaTito));
+        mocks.add(new Animal("A001", "Toby", Especie.PERRO, "Mestizo", LocalDate.of(2022, 5, 10), EstadoAnimal.DISPONIBLE, "Es un perro miedoso", true, true, fotosPruebaToby));
+        mocks.add(new Animal("A002", "Luna", Especie.GATO, "Siamés", LocalDate.of(2023, 8, 20), EstadoAnimal.EN_ACOGIDA, "Es una gata que trepa muy bien", false, true, fotosPruebaLuna));
+        mocks.add(new Animal("A003", "Max", Especie.PERRO, "Labrador", LocalDate.of(2021, 2, 15), EstadoAnimal.ADOPTADO, "Es un perro jugueton", true, false, fotosPruebaMax));
+        mocks.add(new Animal("A004", "Kivi", Especie.PERRO, "Galgo", LocalDate.of(2016, 3, 15), EstadoAnimal.ADOPTADO, "Le encanta correr pero se cansa rápido", false, false, fotosPruebaKivi));
+        mocks.add(new Animal("A005", "Coco", Especie.LORO, "Guacamayo", LocalDate.of(2007, 6, 8), EstadoAnimal.DISPONIBLE, "Le gusta cantar Rosalia", false, true, fotosPruebaCoco));
+        mocks.add(new Animal("A006", "Anubis", Especie.GATO, "Sphynx", LocalDate.of(2018, 9, 8), EstadoAnimal.DISPONIBLE, "Es un gato muy cariñoso. Además no suelta pelos", true, true, fotosPruebaAnubis));
+        mocks.add(new Animal("A007", "Tito", Especie.LORO, "Cacatúa", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Es un loro muy inteligente y expresivo", false, false, fotosPruebaTito));
+        mocks.add(new Animal("A008", "Calamardo", Especie.OTRO, "Calamar", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Toca el clarinete", false, false, fotosPruebaTito));
 
-	    return mocks;
- }
- 	
-    
-    
+        return mocks;
+    }
+
+    public void inicializarSiNoExiste() {
+        File bdFile = new File(SQLITE_FILE);
+        if (!bdFile.exists()) {
+            crearTablas();
+            insertarPersona(new Persona("00000000T", "usuario", "Prueba", "usuario@refugio.es", "600000000"));
+            insertarPersona(new Persona("11111111A", "admin", "Principal", "admin@refugio.es", "600000001"));
+
+            for (Animal a : cargarAnimalesPrueba()) {
+                insertarAnimal(a, null);
+            }
+        }
+    }
+
     public static void main(String[] args) {
-    	PruebaBD bd = new PruebaBD();
-    	bd.borrarBBDD();
-    	bd.crearTablas();
-    	
-    	List<Animal> animales = cargarAnimalesPrueba();
-        
-    		for (Animal a : animales) {
-    			bd.insertarAnimal(a, null);
-        }        
-	
+        GestorBD bd = new GestorBD();
+        bd.borrarBBDD();
+        bd.inicializarSiNoExiste();
+    }
 }
-}
-    
-    
-    
-    
-    
-    
-
-

@@ -267,8 +267,8 @@ public class PantallaDetalleAnimal extends JFrame {
             }
         });
 
-        hiloFotos.start();
-        hiloFotos.setDaemon(true); // el hilo no impide cerrar el programa
+        hiloFotos.setDaemon(true); // primero se marca como daemon
+        hiloFotos.start();         // y después se arranca
     }
 
     private boolean esVideo(String ruta) {
