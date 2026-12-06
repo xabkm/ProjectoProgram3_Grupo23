@@ -7,6 +7,7 @@ import java.awt.GridLayout;
 import java.awt.Image;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
@@ -23,7 +24,12 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+import es.deusto.ingenieria.g23.domain.Animal;
+import es.deusto.ingenieria.g23.domain.CitaAgenda;
+import es.deusto.ingenieria.g23.domain.EstadoCita;
+import es.deusto.ingenieria.g23.domain.Persona;
 import es.deusto.ingenieria.g23.domain.TipoCita;
+import es.deusto.ingenieria.g23.jbdc.GestorBD;
 
 
 public class CalendarioCitas extends JPanel{
@@ -37,8 +43,19 @@ public class CalendarioCitas extends JPanel{
     
     private TipoCita tipoCitaSeleccion;
     private LocalTime horaCitaSeleccion;
+    
+    private Animal animal;
+    private Persona persona;
+    private GestorBD gestorBD;
+    
+    public CalendarioCitas() {
+        this(null, null, null);
+    }
 
-	public CalendarioCitas() {
+	public CalendarioCitas(Animal animal, Persona persona, GestorBD gestorBD) {
+		this.animal = animal;
+	    this.persona = persona;
+	    this.gestorBD = gestorBD;
 		this.mesActual = YearMonth.now();
 		this.setLayout(new BorderLayout());
 		this.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -95,6 +112,19 @@ public class CalendarioCitas extends JPanel{
 				tipoCitaSeleccion = (TipoCita) comboTipoCita.getSelectedItem();
 				horaCitaSeleccion = (LocalTime) comboHoraCita.getSelectedItem();
 				
+				if (gestorBD != null && animal != null && persona != null) {
+					LocalDateTime fechaHoraCita = fechaSeleccionada.atTime(horaCitaSeleccion);					CitaAgenda cita = new CitaAgenda(
+							idCita(),
+							fechaHoraCita, 
+							tipoCitaSeleccion, 
+							animal, 
+							persona,
+							EstadoCita.PENDIENTE
+					);
+							
+				gestorBD.insertarCita(cita);
+				}
+				
 				String seleccion = null;
 				switch (tipoCitaSeleccion) {
 				    case VETERINARIO:
@@ -117,6 +147,8 @@ public class CalendarioCitas extends JPanel{
 				
 				
 				JOptionPane.showMessageDialog(this, "Cita de " + seleccion + " reservada para el " + fechaSeleccionada +" a las "+horaCitaSeleccion, "Confirmación", JOptionPane.INFORMATION_MESSAGE);
+			
+			
 			}
 			
 			
@@ -131,6 +163,19 @@ public class CalendarioCitas extends JPanel{
 		
 	}
 	
+		
+	private String idCita() {
+		int id = 0;
+		for (CitaAgenda cita : gestorBD.getCitas()) {
+			// IAG GEMINI: Para que no haya errores si borramos una cita
+			try {
+				id = Math.max(id, Integer.parseInt(cita.getId().substring(1)));
+			} catch (NumberFormatException e) {
+				// Ignorar IDs con otro formato
+			}
+		}
+		return "C" + (id + 1);
+	}
 	
 	//IAG(Gemini) sin modificar(solo cambiar nombre de variables)
     private void actualizarCalendario() {

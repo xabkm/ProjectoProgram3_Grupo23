@@ -142,11 +142,11 @@ public class PantallaFormulario extends JFrame {
 				}
 				
 				
-				int opcion = JOptionPane.showConfirmDialog(panelPrincipal, "Quieres reservar una cita?" , "Cita", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE); 
+				int opcion = JOptionPane.showConfirmDialog(panelPrincipal, "Quieres concertar una cita?" , "Cita", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE); 
 				
 				if (opcion == JOptionPane.OK_OPTION) {
 					panelPrincipal.getContentPane().removeAll();
-				    panelPrincipal.getContentPane().add(new CalendarioCitas());
+				    panelPrincipal.getContentPane().add(new CalendarioCitas(animal, persona, gestorBD));
 				    panelPrincipal.setTitle("Reservar cita para " + animal.getNombre());
 				    panelPrincipal.setSize(450, 380);
 				    panelPrincipal.revalidate();
