@@ -7,6 +7,7 @@ import java.awt.GridLayout;
 import java.awt.Image;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.Locale;
@@ -35,6 +36,7 @@ public class CalendarioCitas extends JPanel{
     private JButton btnConfirmar;
     
     private TipoCita tipoCitaSeleccion;
+    private LocalTime horaCitaSeleccion;
 
 	public CalendarioCitas() {
 		this.mesActual = YearMonth.now();
@@ -75,13 +77,23 @@ public class CalendarioCitas extends JPanel{
 		
 		btnConfirmar.addActionListener(e -> {
 			JComboBox<TipoCita> comboTipoCita = new JComboBox<>(TipoCita.values());
-			JPanel panelCita = new JPanel();
+			JComboBox<LocalTime> comboHoraCita = new JComboBox<>();
+			for (int i = 9; i <=18;i++) {
+				comboHoraCita.addItem(LocalTime.of(i, 0));
+				comboHoraCita.addItem(LocalTime.of(i, 30));
+			};
+			
+			JPanel panelCita = new JPanel(new GridLayout(0, 1, 5, 5));
 			panelCita.add(new JLabel("Selecciona el tipo de cita:"));
 			panelCita.add(comboTipoCita);
+			panelCita.add(new JLabel("Selecciona la hora:"));
+			panelCita.add(comboHoraCita);
+			
 			
 			int opcion = JOptionPane.showConfirmDialog(this,panelCita, "Tipo de Cita", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 			if (opcion == JOptionPane.OK_OPTION) {
 				tipoCitaSeleccion = (TipoCita) comboTipoCita.getSelectedItem();
+				horaCitaSeleccion = (LocalTime) comboHoraCita.getSelectedItem();
 				
 				String seleccion = null;
 				switch (tipoCitaSeleccion) {
@@ -101,8 +113,10 @@ public class CalendarioCitas extends JPanel{
 				        seleccion = "Otro";
 				        break;
 				}
+			
 				
-				JOptionPane.showMessageDialog(this, "Cita de " + seleccion + " reservada para el: " + fechaSeleccionada, "Confirmación", JOptionPane.INFORMATION_MESSAGE);
+				
+				JOptionPane.showMessageDialog(this, "Cita de " + seleccion + " reservada para el " + fechaSeleccionada +" a las "+horaCitaSeleccion, "Confirmación", JOptionPane.INFORMATION_MESSAGE);
 			}
 			
 			

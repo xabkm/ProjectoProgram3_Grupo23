@@ -125,6 +125,7 @@ public class PantallaFormulario extends JFrame {
 				solicitud.setEstado(EstadoSolicitud.PENDIENTE);
 				solicitud.setAnimal(animal);
 
+				
 				if (gestorBD.insertarSolicitud(solicitud)) {
 					animal.setEstado(EstadoAnimal.ADOPTADO);
 					gestorBD.modificarAnimal(animal, persona.getDni());
@@ -133,12 +134,27 @@ public class PantallaFormulario extends JFrame {
 							"La solicitud (" + solicitud.getId() + ") ha sido confirmada.\nFecha: "
 									+ solicitud.getFechaSolicitud().toLocalDate()
 									+ "\nDNI: " + persona.getDni());
-					panelPrincipal.dispose();
+					
 				} else {
 					JOptionPane.showMessageDialog(panelPrincipal,
 							"Error al guardar la solicitud en la base de datos.",
 							"Error de BBDD", JOptionPane.ERROR_MESSAGE);
 				}
+				
+				
+				int opcion = JOptionPane.showConfirmDialog(panelPrincipal, "Quieres reservar una cita?" , "Cita", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE); 
+				
+				if (opcion == JOptionPane.OK_OPTION) {
+					panelPrincipal.getContentPane().removeAll();
+				    panelPrincipal.getContentPane().add(new CalendarioCitas());
+				    panelPrincipal.setTitle("Reservar cita para " + animal.getNombre());
+				    panelPrincipal.setSize(450, 380);
+				    panelPrincipal.revalidate();
+				    panelPrincipal.repaint();
+				} else {
+					panelPrincipal.dispose();
+				}
+				
 			}
 		});
 
