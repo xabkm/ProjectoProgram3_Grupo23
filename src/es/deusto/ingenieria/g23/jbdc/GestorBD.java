@@ -1,0 +1,645 @@
+package src.es.deusto.ingenieria.g23.jbdc;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import es.deusto.ingenieria.g23.domain.Animal;
+import es.deusto.ingenieria.g23.domain.CitaAgenda;
+import es.deusto.ingenieria.g23.domain.Especie;
+import es.deusto.ingenieria.g23.domain.EstadoAnimal;
+import es.deusto.ingenieria.g23.domain.EstadoCita;
+import es.deusto.ingenieria.g23.domain.EstadoSolicitud;
+import es.deusto.ingenieria.g23.domain.Persona;
+import es.deusto.ingenieria.g23.domain.SolicitudAdopcion;
+import es.deusto.ingenieria.g23.domain.TipoCita;
+
+public class GestorBD {
+	
+	private static final String SQLITE_FILE = "refugio.db";
+    protected static final String CONNECTION_STRING = "jdbc:sqlite:" + SQLITE_FILE;
+
+    
+    public GestorBD() {
+	}
+    
+    // IAG (GEMINI)
+    // Abre la conexión activando el soporte de claves foráneas en SQLite
+    private Connection conectar() throws SQLException {
+        Connection con = DriverManager.getConnection(CONNECTION_STRING);
+        try (Statement stmt = con.createStatement()) {
+            stmt.execute("PRAGMA foreign_keys = ON;");
+        }
+        return con;
+    }
+    
+    public void crearTablas() {
+    	try {
+    		File bdGestor = new File(SQLITE_FILE);
+    		
+    		File dir = bdGestor.getParentFile();
+    		
+    		if (dir != null && !dir.exists()) {
+    			dir.mkdirs();
+    		}
+    		
+    		if (bdGestor.exists()) {
+    			bdGestor.delete();    			
+    		}
+    		
+    	} catch (Exception e) {
+    		System.err.format("[DB] Error al preparar el archivo de BBDD: %s\n", e.getMessage());
+    	}
+    	
+    	
+    	String sqlAnimal = "CREATE TABLE ANIMAL ("
+    			+ "ID_ANIMAL TEXT PRIMARY KEY NOT NULL UNIQUE, "
+    			+ "NOMBRE TEXT NOT NULL, "
+    			+ "ESPECIE TEXT NOT NULL, "
+    			+ "RAZA TEXT NOT NULL, "
+    			+ "FECHA_NAC TEXT NOT NULL, "
+    			+ "ESTADO TEXT NOT NULL, "
+    			+ "DESCRIPCION TEXT, "
+    			+ "VACUNADO INTEGER NOT NULL, "
+    			+ "ESTERILIZADO INTEGER NOT NULL, "
+    			+ "DNI_ADOPTANTE TEXT, "
+    			+ "FOREIGN KEY(DNI_ADOPTANTE) REFERENCES PERSONA(DNI) ON DELETE SET NULL)";
+    	
+    	String sqlPersona = "CREATE TABLE PERSONA ("
+    			+ "DNI TEXT PRIMARY KEY NOT NULL UNIQUE, "
+    			+ "NOMBRE TEXT NOT NULL, "
+    			+ "APELLIDOS TEXT NOT NULL, "
+    			+ "EMAIL TEXT NOT NULL, "
+    			+ "TELEFONO TEXT NOT NULL)";
+    	
+    	String sqlCitas = "CREATE TABLE CITAS ("
+    			+ "ID_CITA TEXT PRIMARY KEY NOT NULL UNIQUE, "
+    			+ "FECHA_HORA TEXT NOT NULL,"
+    			+ "TIPO_CITA TEXT NOT NULL,"
+    			+ "ESTADO TEXT NOT NULL,"
+    			+ "ID_ANIMAL TEXT NOT NULL, "
+    			+ "DNI_PERSONA TEXT NOT NULL, "
+    			+ "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
+    			+ "FOREIGN KEY(DNI_PERSONA) REFERENCES PERSONA(DNI) ON DELETE CASCADE)";
+    	
+    			
+    	String sqlSolicitudAdopcion = "CREATE TABLE SOLICITUD_ADOPCION ("
+    			+ "ID_SOLICITUD TEXT PRIMARY KEY NOT NULL UNIQUE, "
+    			+ "ID_ANIMAL TEXT NOT NULL, "
+    			+ "DNI_SOLICITANTE TEXT NOT NULL, "
+    			+ "FECHA_SOLICITUD TEXT NOT NULL,"
+    			+ "ESTADO TEXT NOT NULL,"    			  			
+    			+ "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
+    			+ "FOREIGN KEY(DNI_SOLICITANTE) REFERENCES PERSONA(DNI) ON DELETE CASCADE)";
+    	
+    	try (Connection con = conectar(); Statement stmt = con.createStatement()) {
+            stmt.execute(sqlPersona);
+            stmt.execute(sqlAnimal);
+            stmt.execute(sqlCitas);
+            stmt.execute(sqlSolicitudAdopcion);
+            System.out.println("[DB] Tablas creadas correctamente.");
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al crear las tablas: %s\n", e.getMessage());
+        }
+    }
+    	
+    
+// IAG (GEMINI) Me ha creado solamente el codigo de try connection = con... (Modificacion: he añadido los set(_, get))
+    
+    // Metodos para Persona
+    public boolean insertarPersona(Persona p) {
+    	String sql = "INSERT INTO PERSONA (DNI, NOMBRE, APELLIDOS, EMAIL, TELEFONO) VALUES (?, ?, ?, ?, ?)";
+    	try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, p.getDni());
+            pstmt.setString(2, p.getNombre());
+            pstmt.setString(3, p.getApellidos());
+            pstmt.setString(4, p.getEmail());
+            pstmt.setString(5, p.getTelefono());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar persona: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    public boolean modificarPersona(Persona p) {
+        String sql = "UPDATE PERSONA SET NOMBRE = ?, APELLIDOS = ?, EMAIL = ?, TELEFONO = ? WHERE DNI = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, p.getNombre());
+            pstmt.setString(2, p.getApellidos());
+            pstmt.setString(3, p.getEmail());
+            pstmt.setString(4, p.getTelefono());
+            pstmt.setString(5, p.getDni());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar persona: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    	
+    public boolean eliminarPersona(String dni) {
+        String sql = "DELETE FROM PERSONA WHERE DNI = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+        	pstmt.setString(1, dni);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar persona: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    
+    // Metodos para Animal
+    public boolean insertarAnimal(Animal a, String dniAdoptante) {
+        String sql = "INSERT INTO ANIMAL (ID_ANIMAL, NOMBRE, ESPECIE, RAZA, FECHA_NAC, ESTADO, DESCRIPCION, VACUNADO, ESTERILIZADO, DNI_ADOPTANTE) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, a.getId());
+            pstmt.setString(2, a.getNombre());
+            pstmt.setString(3, a.getEspecie().name());
+            pstmt.setString(4, a.getRaza());
+            pstmt.setString(5, a.getFechaNacimiento().toString());
+            pstmt.setString(6, a.getEstado().name());
+            pstmt.setString(7, a.getDescripcion());
+            pstmt.setInt(8, a.isVacunado() ? 1 : 0);
+            pstmt.setInt(9, a.isEsterilizado() ? 1 : 0);
+            if (dniAdoptante != null && !dniAdoptante.isEmpty()) {
+                pstmt.setString(10, dniAdoptante);
+            } else {
+                pstmt.setNull(10, Types.VARCHAR);
+            }
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar animal: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    public boolean modificarAnimal(Animal a, String dniAdoptante) {
+        String sql = "UPDATE ANIMAL SET NOMBRE = ?, ESPECIE = ?, RAZA = ?, FECHA_NAC = ?, ESTADO = ?, "
+                   + "DESCRIPCION = ?, VACUNADO = ?, ESTERILIZADO = ?, DNI_ADOPTANTE = ? WHERE ID_ANIMAL = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, a.getNombre());
+            pstmt.setString(2, a.getEspecie().name());
+            pstmt.setString(3, a.getRaza());
+            pstmt.setString(4, a.getFechaNacimiento().toString());
+            pstmt.setString(5, a.getEstado().name());
+            pstmt.setString(6, a.getDescripcion());
+            pstmt.setInt(7, a.isVacunado() ? 1 : 0);
+            pstmt.setInt(8, a.isEsterilizado() ? 1 : 0);
+            if (dniAdoptante != null && !dniAdoptante.isEmpty()) {
+                pstmt.setString(9, dniAdoptante);
+            } else {
+                pstmt.setNull(9, Types.VARCHAR);
+            }
+            pstmt.setString(10, a.getId());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar animal: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    public boolean borrarAnimal(String idAnimal) {
+        String sql = "DELETE FROM ANIMAL WHERE ID_ANIMAL = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, idAnimal);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al borrar animal: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    //Metodos para Citas
+    public boolean insertarCita(CitaAgenda c) {
+        String sql = "INSERT INTO CITAS (ID_CITA, FECHA_HORA, TIPO_CITA, ESTADO, ID_ANIMAL, DNI_PERSONA) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, c.getId());
+            pstmt.setString(2, c.getFechaHora().toString());
+            pstmt.setString(3, c.getTipoCita().name());
+            pstmt.setString(4, c.getEstado().name());
+            pstmt.setString(5, c.getAnimal().getId());
+            pstmt.setString(6, c.getPersonaAsignada().getDni());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar cita: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    public boolean modificarCita(CitaAgenda c) {
+        String sql = "UPDATE CITAS SET FECHA_HORA = ?, TIPO_CITA = ?, ESTADO = ?, ID_ANIMAL = ?, DNI_PERSONA = ? "
+                   + "WHERE ID_CITA = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, c.getFechaHora().toString());
+            pstmt.setString(2, c.getTipoCita().name());
+            pstmt.setString(3, c.getEstado().name());
+            pstmt.setString(4, c.getAnimal().getId());
+            pstmt.setString(5, c.getPersonaAsignada().getDni());
+            pstmt.setString(6, c.getId());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar cita: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean borrarCita(String idCita) {
+        String sql = "DELETE FROM CITAS WHERE ID_CITA = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, idCita);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al borrar cita: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    // Metodos de Solicitud de Adopcion
+    public boolean insertarSolicitud(SolicitudAdopcion s) {
+        String sql = "INSERT INTO SOLICITUD_ADOPCION (ID_SOLICITUD, ID_ANIMAL, DNI_SOLICITANTE, FECHA_SOLICITUD, ESTADO) "
+                   + "VALUES (?, ?, ?, ?, ?)";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, s.getId());
+            pstmt.setString(2, s.getAnimal().getId());
+            pstmt.setString(3, s.getSolicitante().getDni());
+            pstmt.setString(4, s.getFechaSolicitud().toString());
+            pstmt.setString(5, s.getEstado().name());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar solicitud: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean modificarEstadoSolicitud(String idSolicitud, EstadoSolicitud nuevoEstado) {
+        String sql = "UPDATE SOLICITUD_ADOPCION SET ESTADO = ? WHERE ID_SOLICITUD = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, nuevoEstado.name());
+            pstmt.setString(2, idSolicitud);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar solicitud: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean borrarSolicitud(String idSolicitud) {
+        String sql = "DELETE FROM SOLICITUD_ADOPCION WHERE ID_SOLICITUD = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, idSolicitud);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al borrar solicitud: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    // IAG Gemini(los ha creado partiendo del codigo anterior)
+    // Getters
+    public List<Animal> getAnimales() {
+        List<Animal> animales = new ArrayList<>();
+        String sql = "SELECT * FROM ANIMAL;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql);
+             ResultSet rs = pStmt.executeQuery()) {
+
+            while (rs.next()) {
+            	Animal a = new Animal(
+            			rs.getString("ID_ANIMAL"),
+            			rs.getString("NOMBRE"),
+            			Especie.valueOf(rs.getString("ESPECIE")),
+            			rs.getString("RAZA"),
+            			LocalDate.parse(rs.getString("FECHA_NAC")),
+            			EstadoAnimal.valueOf(rs.getString("ESTADO")), 
+            			rs.getString("DESCRIPCION"),
+            			rs.getInt("VACUNADO") == 1,
+            			rs.getInt("ESTERILIZADO") == 1,
+            			null
+                );
+            	
+            	a.cargarFotosAutomaticamente();
+            	animales.add(a);	
+            
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar animales: %s\n", e.getMessage());
+        }
+        return animales;
+    }
+    
+    
+    public List<Persona> getPersona(){
+    		List<Persona> personas = new ArrayList<>();
+        String sql = "SELECT * FROM PERSONA;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql);
+             ResultSet rs = pStmt.executeQuery()) {
+
+            while (rs.next()) {
+            	Persona a = new Persona(
+            			rs.getString("DNI"),
+            			rs.getString("NOMBRE"),
+            			rs.getString("APELLIDOS"),
+            			rs.getString("EMAIL"),
+            			rs.getString("TELEFONO")
+                );
+            	
+            	personas.add(a);	
+            
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar personas: %s\n", e.getMessage());
+        }
+        return personas;
+    }
+    
+    
+    public List<CitaAgenda> getCitas() {
+        List<CitaAgenda> citas = new ArrayList<>();
+        String sql = "SELECT * FROM CITAS;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql);
+             ResultSet rs = pStmt.executeQuery()) {
+
+            while (rs.next()) {
+                Animal animal = this.getAnimalPorId(rs.getString("ID_ANIMAL"));
+                Persona persona = this.getPersonaPorDni(rs.getString("DNI_PERSONA"));
+
+                CitaAgenda c = new CitaAgenda(
+                        rs.getString("ID_CITA"),
+                        LocalDateTime.parse(rs.getString("FECHA_HORA")),
+                        TipoCita.valueOf(rs.getString("TIPO_CITA")),
+                        animal,
+                        persona,
+                        EstadoCita.valueOf(rs.getString("ESTADO"))
+                );
+                citas.add(c);
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar citas: %s\n", e.getMessage());
+        }
+		return citas;
+    }
+    
+    public List<SolicitudAdopcion> getSolicitudes() {
+        List<SolicitudAdopcion> solicitudes = new ArrayList<>();
+        String sql = "SELECT * FROM SOLICITUD_ADOPCION;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql);
+             ResultSet rs = pStmt.executeQuery()) {
+
+            while (rs.next()) {
+                Animal animal = this.getAnimalPorId(rs.getString("ID_ANIMAL"));
+                Persona solicitante = this.getPersonaPorDni(rs.getString("DNI_SOLICITANTE"));
+
+                SolicitudAdopcion s = new SolicitudAdopcion(
+                        rs.getString("ID_SOLICITUD"),
+                        animal,
+                        solicitante,
+                        LocalDateTime.parse(rs.getString("FECHA_SOLICITUD")),
+                        EstadoSolicitud.valueOf(rs.getString("ESTADO"))
+                );
+                solicitudes.add(s);
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar solicitudes: %s\n", e.getMessage());
+        }
+
+        return solicitudes;
+    }
+    
+    
+    // Getter por ID
+    public Persona getPersonaPorDni(String dni) {
+        Persona persona = null;
+        String sql = "SELECT * FROM PERSONA WHERE DNI = ? LIMIT 1;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql)) {
+
+            pStmt.setString(1, dni);
+
+            try (ResultSet rs = pStmt.executeQuery()) {
+                if (rs.next()) {
+                    persona = new Persona(
+                            rs.getString("DNI"),
+                            rs.getString("NOMBRE"),
+                            rs.getString("APELLIDOS"),
+                            rs.getString("EMAIL"),
+                            rs.getString("TELEFONO")
+                    );
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar persona con DNI %s: %s\n", dni, e.getMessage());
+        }
+
+        return persona;
+    }
+
+    
+    public Animal getAnimalPorId(String idAnimal) {
+        Animal animal = null;
+        String sql = "SELECT * FROM ANIMAL WHERE ID_ANIMAL = ? LIMIT 1;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql)) {
+
+            pStmt.setString(1, idAnimal);
+
+            try (ResultSet rs = pStmt.executeQuery()) {
+                if (rs.next()) {
+                    animal = new Animal(
+                            rs.getString("ID_ANIMAL"),
+                            rs.getString("NOMBRE"),
+                            Especie.valueOf(rs.getString("ESPECIE")),
+                            rs.getString("RAZA"),
+                            LocalDate.parse(rs.getString("FECHA_NAC")),
+                            EstadoAnimal.valueOf(rs.getString("ESTADO")),
+                            rs.getString("DESCRIPCION"),
+                            rs.getInt("VACUNADO") == 1,
+                            rs.getInt("ESTERILIZADO") == 1,
+                            null
+                    );
+                    animal.cargarFotosAutomaticamente();
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar animal con ID %s: %s\n", idAnimal, e.getMessage());
+        }
+
+        return animal;
+    }
+    
+    public CitaAgenda getCitaById(String idCita) {
+        CitaAgenda cita = null;
+        String sql = "SELECT * FROM CITAS WHERE ID_CITA = ? LIMIT 1;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql)) {
+
+            pStmt.setString(1, idCita);
+
+            try (ResultSet rs = pStmt.executeQuery()) {
+                if (rs.next()) {
+                    Animal animal = this.getAnimalPorId(rs.getString("ID_ANIMAL"));
+                    Persona persona = this.getPersonaPorDni(rs.getString("DNI_PERSONA"));
+
+                    cita = new CitaAgenda(
+                            rs.getString("ID_CITA"),
+                            LocalDateTime.parse(rs.getString("FECHA_HORA")),
+                            TipoCita.valueOf(rs.getString("TIPO_CITA")),
+                            animal,
+                            persona,
+                            EstadoCita.valueOf(rs.getString("ESTADO"))
+                    );
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar cita con ID %s: %s\n", idCita, e.getMessage());
+        }
+
+        return cita;
+    }
+    
+    public SolicitudAdopcion getSolicitudById(String idSolicitud) {
+        SolicitudAdopcion solicitud = null;
+        String sql = "SELECT * FROM SOLICITUD_ADOPCION WHERE ID_SOLICITUD = ? LIMIT 1;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql)) {
+
+            pStmt.setString(1, idSolicitud);
+
+            try (ResultSet rs = pStmt.executeQuery()) {
+                if (rs.next()) {
+                    Animal animal = this.getAnimalPorId(rs.getString("ID_ANIMAL"));
+                    Persona solicitante = this.getPersonaPorDni(rs.getString("DNI_SOLICITANTE"));
+
+                    solicitud = new SolicitudAdopcion(
+                            rs.getString("ID_SOLICITUD"),
+                            animal,
+                            solicitante,
+                            LocalDateTime.parse(rs.getString("FECHA_SOLICITUD")),
+                            EstadoSolicitud.valueOf(rs.getString("ESTADO"))
+                    );
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar solicitud con ID %s: %s\n", idSolicitud, e.getMessage());
+        }
+
+        return solicitud;
+    }
+    
+ 
+    public void borrarBBDD() {
+        String sql1 = "DROP TABLE IF EXISTS SOLICITUD_ADOPCION;";
+        String sql2 = "DROP TABLE IF EXISTS CITAS;";
+        String sql3 = "DROP TABLE IF EXISTS ANIMAL;";
+        String sql4 = "DROP TABLE IF EXISTS PERSONA;";
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt1 = con.prepareStatement(sql1);
+             PreparedStatement pStmt2 = con.prepareStatement(sql2);
+             PreparedStatement pStmt3 = con.prepareStatement(sql3);
+             PreparedStatement pStmt4 = con.prepareStatement(sql4)) {
+
+            if (!pStmt1.execute() && !pStmt2.execute() && !pStmt3.execute() && !pStmt4.execute()) {
+                System.out.println("[DB] Tablas borradas correctamente.");
+            }
+        } catch (Exception e) {
+            System.err.format("[DB] Error al borrar las tablas: %s\n", e.getMessage());
+        }
+
+        try {
+            Files.deleteIfExists(Paths.get(SQLITE_FILE));
+            System.out.println("[DB] Fichero de la BBDD borrado.");
+        } catch (Exception e) {
+            System.err.format("[DB] Error al borrar el fichero de la BBDD: %s\n", e.getMessage());
+        }
+    }
+    
+    
+    // DATOS		        
+   // mocks animal IAG Gemini (los mismos que estan en la clase PantallaAdministracion)
+     
+     public static List<Animal> cargarAnimalesPrueba() {
+		 List<String> fotosPruebaToby = new ArrayList<>();
+		 fotosPruebaToby.add("resources/images/A001.png");
+		 fotosPruebaToby.add("resources/images/A0012.png");
+	     List<String> fotosPruebaLuna = new ArrayList<>();
+        fotosPruebaLuna.add("resources/images/A002.png");
+        fotosPruebaLuna.add("resources/images/A0022.png");
+        fotosPruebaLuna.add("resources/images/A0023.png");
+        List<String> fotosPruebaMax = new ArrayList<>();
+        fotosPruebaMax.add("resources/images/A003.png");
+        fotosPruebaMax.add("resources/images/max1.png");
+        fotosPruebaMax.add("resources/images/max2.png");
+        List<String> fotosPruebaKivi = new ArrayList<>();
+        fotosPruebaKivi.add("resources/images/A004.png");
+        fotosPruebaKivi.add("resources/images/A0041.png");
+        List<String> fotosPruebaCoco = new ArrayList<>();
+        fotosPruebaCoco.add("resources/images/A005.png");
+        fotosPruebaCoco.add("resources/images/A0051.png");
+        List<String> fotosPruebaAnubis = new ArrayList<>();
+        fotosPruebaAnubis.add("resources/images/A006.png");
+        fotosPruebaAnubis.add("resources/images/A0061.png");
+        List<String> fotosPruebaTito = new ArrayList<>();
+        fotosPruebaTito.add("resources/images/A007.png");
+        fotosPruebaTito.add("resources/images/A0071.png");
+     
+     List<Animal> mocks = new ArrayList<>();
+
+	    mocks.add(new Animal("A001", "Toby", Especie.PERRO, "Mestizo", LocalDate.of(2022, 5, 10), EstadoAnimal.DISPONIBLE,"Es un perro miedoso",true,true,fotosPruebaToby));
+	    mocks.add(new Animal("A002", "Luna", Especie.GATO, "Siamés", LocalDate.of(2023, 8, 20), EstadoAnimal.EN_ACOGIDA, "Es una gata que trepa muy bien",false, true,fotosPruebaLuna));
+	    mocks.add(new Animal("A003", "Max", Especie.PERRO, "Labrador", LocalDate.of(2021, 2, 15), EstadoAnimal.ADOPTADO,"Es un perro jugueton",true,false,fotosPruebaMax));
+	    mocks.add(new Animal("A004", "Kivi", Especie.PERRO, "Galgo", LocalDate.of(2016, 3, 15), EstadoAnimal.ADOPTADO,"Le encanta correr pero se cansa rápido",false, false,fotosPruebaKivi ));
+	    mocks.add(new Animal("A005", "Coco", Especie.LORO, "Guacamayo", LocalDate.of(2007, 6, 8), EstadoAnimal.DISPONIBLE, "Le gusta cantar Rosalia", false, true, fotosPruebaCoco));
+	    mocks.add(new Animal("A006", "Anubis", Especie.GATO, "Sphynx", LocalDate.of(2018, 9, 8), EstadoAnimal.DISPONIBLE, "Es un gato muy cariñoso. Además no suelta pelos", true, true, fotosPruebaAnubis));
+	    mocks.add(new Animal("A007", "Tito", Especie.LORO, "Cacatúa", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Es un loro muy inteligente y expresivo", false, false, fotosPruebaTito));
+	    mocks.add(new Animal("A008", "Calamardo", Especie.OTRO, "Calamar", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Toca el clarinete", false, false, fotosPruebaTito));
+
+	    return mocks;
+ }
+ 	
+    
+    
+    public static void main(String[] args) {
+    	PruebaBD bd = new PruebaBD();
+    	bd.borrarBBDD();
+    	bd.crearTablas();
+    	
+    	List<Animal> animales = cargarAnimalesPrueba();
+        
+    		for (Animal a : animales) {
+    			bd.insertarAnimal(a, null);
+        }        
+	
+}
+}
+    
+    
+    
+    
+    
+    
+
+
