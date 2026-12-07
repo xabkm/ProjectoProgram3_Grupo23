@@ -1,24 +1,50 @@
 package es.deusto.ingenieria.g23.gui;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.SwingConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.TableRowSorter;
 
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.CitaAgenda;
@@ -32,22 +58,59 @@ import es.deusto.ingenieria.g23.domain.Usuario;
 import es.deusto.ingenieria.g23.jbdc.GestorBD;
 
 public class PantallaUsuario extends JFrame {
+
+	//IAG (herramienta: GitHub Copilot)
+	private static final Color FONDO_GENERAL = new Color(0xF4, 0xF6, 0xF8);
+	private static final Color FONDO_TARJETA = Color.WHITE;
+	private static final Color SIDEBAR_FONDO = new Color(0x1B, 0x43, 0x32);
+	private static final Color COLOR_PRIMARIO = new Color(0x2D, 0x6A, 0x4F);
+	private static final Color COLOR_PRIMARIO_HOVER = new Color(0x40, 0x91, 0x6C);
+	private static final Color TEXTO_PRINCIPAL = new Color(0x1E, 0x29, 0x3B);
+	private static final Color TEXTO_SECUNDARIO = new Color(0x64, 0x74, 0x8B);
+	private static final Color BORDE_SUAVE = new Color(0xE2, 0xE8, 0xF0);
+	private static final Color BOTON_DETALLES = new Color(0x34, 0x49, 0x5E);
+	private static final Color BOTON_DETALLES_HOVER = new Color(0x2C, 0x3E, 0x50);
+	private static final Color BOTON_ELIMINAR = new Color(0xE6, 0x39, 0x46);
+	private static final Color BOTON_ELIMINAR_HOVER = new Color(0xC1, 0x12, 0x1F);
+	private static final Color SELECCION_TABLA = new Color(0xE8, 0xF5, 0xE9);
+
+	private static Font crearFuente(int estilo, int tamanio) {
+		boolean disponible = false;
+		for (String nombre : GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()) {
+			if ("Segoe UI".equalsIgnoreCase(nombre)) {
+				disponible = true;
+				break;
+			}
+		}
+		return new Font(disponible ? "Segoe UI" : "SansSerif", estilo, tamanio);
+	}
+
+	private static final Font FUENTE_ENCABEZADO_TABLA = crearFuente(Font.BOLD, 13);
+	private static final Font FUENTE_CONTENIDO = crearFuente(Font.PLAIN, 13);
+	private static final Font FUENTE_BOTON = crearFuente(Font.BOLD, 13);
+
 	private static final long serialVersionUID = 1L;
 	private Persona usuarioActual;
-	private GestorBD gestorBD;
+	private transient GestorBD gestorBD;
 
-	private List<Animal> listaAnimales;
+	private transient List<Animal> listaAnimales;
 	private AnimalTableModel modeloAnimales;
 	private JTable tablaAnimales;
 
-	private List<SolicitudAdopcion> misSolicitudes;
+	private transient List<SolicitudAdopcion> misSolicitudes;
 	private SolicitudTableModel modeloSolicitudes;
 	private JTable tablaSolicitudes;
 
-	private List<CitaAgenda> misCitas;
+	private transient List<CitaAgenda> misCitas;
 	private CitaTableModel modeloCitas;
 	private JTable tablaCitas;
 
+	private final transient Map<String, JLabel> etiquetasKPI = new LinkedHashMap<>();
+	private transient TableRowSorter<AnimalTableModel> filtroAnimales;
+	private JTextField campoBusquedaAnimales;
+	private JComboBox<String> filtroEstadoAnimales;
+
+	@SuppressWarnings("this-escape")
 	public PantallaUsuario(Persona usuario) {
 		this.usuarioActual = usuario;
 		this.gestorBD = new GestorBD();
@@ -57,29 +120,95 @@ public class PantallaUsuario extends JFrame {
 		this.misCitas = cargarMisCitasBD();
 
 		setTitle("Panel de Usuario - " + usuarioActual.getNombre());
-		setSize(950, 650);
+		setSize(1100, 700);
+		setMinimumSize(new Dimension(950, 600));
 		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-		setLayout(new BorderLayout(10, 10));
+		setLayout(new BorderLayout());
+		getContentPane().setBackground(FONDO_GENERAL);
 
-		JPanel panelNorte = new JPanel(new BorderLayout());
-		panelNorte.setBackground(new Color(45, 106, 79));
-		panelNorte.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-		JLabel lblTitulo = new JLabel("BIENVENIDO/A, " + usuarioActual.getNombre().toUpperCase(), JLabel.CENTER);
-		lblTitulo.setFont(new Font("Arial", Font.BOLD, 18));
-		lblTitulo.setForeground(Color.WHITE);
-		panelNorte.add(lblTitulo, BorderLayout.CENTER);
+		JPanel sidebar = crearSidebar();
+		CardLayout cardLayout = new CardLayout();
+		JPanel contenido = new JPanel(cardLayout);
+		contenido.setBackground(FONDO_GENERAL);
+		contenido.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+		contenido.add(crearPanelAnimales(), "ANIMALES");
+		contenido.add(crearPanelMisSolicitudes(), "SOLICITUDES");
+		contenido.add(crearPanelMisCitas(), "CITAS");
 
-		JTabbedPane pestanas = new JTabbedPane();
-		pestanas.addTab("Animales en Adopción", crearPanelAnimales());
-		pestanas.addTab("Mis Solicitudes", crearPanelMisSolicitudes());
-		pestanas.addTab("Mis Citas", crearPanelMisCitas());
+		List<BotonRedondeado> botonesNav = new ArrayList<>();
+		for (Component c : sidebar.getComponents()) {
+			if (c instanceof JPanel) {
+				for (Component cc : ((JPanel) c).getComponents()) {
+					if (cc instanceof BotonRedondeado) {
+						botonesNav.add((BotonRedondeado) cc);
+					}
+				}
+			}
+		}
 
-		JPanel panelCentro = new JPanel(new BorderLayout());
-		panelCentro.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-		panelCentro.add(pestanas, BorderLayout.CENTER);
-		add(panelNorte, BorderLayout.NORTH);
-		add(panelCentro, BorderLayout.CENTER);
+		activarNavegacion(botonesNav, cardLayout, contenido);
+		add(sidebar, BorderLayout.WEST);
+		add(contenido, BorderLayout.CENTER);
+		actualizarResumenKPIs();
+	}
+
+	private JPanel crearSidebar() {
+		JPanel sidebar = new JPanel(new BorderLayout());
+		sidebar.setPreferredSize(new Dimension(230, 0));
+		sidebar.setMinimumSize(new Dimension(230, 0));
+		sidebar.setBackground(SIDEBAR_FONDO);
+		sidebar.setBorder(BorderFactory.createEmptyBorder(24, 18, 18, 18));
+
+		JPanel encabezado = new JPanel(new BorderLayout(0, 4));
+		encabezado.setOpaque(false);
+		encabezado.setBorder(BorderFactory.createEmptyBorder(0, 8, 20, 8));
+		JLabel titulo = new JLabel("ÁREA PERSONAL");
+		titulo.setFont(crearFuente(Font.BOLD, 18));
+		titulo.setForeground(Color.WHITE);
+		JLabel subtitulo = new JLabel("Refugio de Animales");
+		subtitulo.setFont(FUENTE_CONTENIDO);
+		subtitulo.setForeground(new Color(0xB7, 0xE4, 0xC7));
+		encabezado.add(titulo, BorderLayout.NORTH);
+		encabezado.add(subtitulo, BorderLayout.CENTER);
+		sidebar.add(encabezado, BorderLayout.NORTH);
+
+		JPanel navegacion = new JPanel(new GridLayout(3, 1, 0, 8));
+		navegacion.setOpaque(false);
+		navegacion.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
+
+		BotonRedondeado btnAnimales = new BotonRedondeado("Animales en Adopción", COLOR_PRIMARIO, COLOR_PRIMARIO_HOVER, 10);
+		BotonRedondeado btnSolicitudes = new BotonRedondeado("Mis Solicitudes", SIDEBAR_FONDO, COLOR_PRIMARIO_HOVER, 10);
+		BotonRedondeado btnCitas = new BotonRedondeado("Mis Citas", SIDEBAR_FONDO, COLOR_PRIMARIO_HOVER, 10);
+		btnAnimales.setHorizontalAlignment(SwingConstants.LEFT);
+		btnSolicitudes.setHorizontalAlignment(SwingConstants.LEFT);
+		btnCitas.setHorizontalAlignment(SwingConstants.LEFT);
+		btnAnimales.setName("ANIMALES");
+		btnSolicitudes.setName("SOLICITUDES");
+		btnCitas.setName("CITAS");
+		navegacion.add(btnAnimales);
+		navegacion.add(btnSolicitudes);
+		navegacion.add(btnCitas);
+		sidebar.add(navegacion, BorderLayout.CENTER);
+
+		JLabel usuario = new JLabel("Hola, " + usuarioActual.getNombre());
+		usuario.setForeground(new Color(0xB7, 0xE4, 0xC7));
+		usuario.setFont(FUENTE_CONTENIDO);
+		usuario.setBorder(BorderFactory.createEmptyBorder(14, 8, 4, 8));
+		sidebar.add(usuario, BorderLayout.SOUTH);
+		return sidebar;
+	}
+
+	private void activarNavegacion(List<BotonRedondeado> botones, CardLayout cardLayout, JPanel contenido) {
+		for (BotonRedondeado boton : botones) {
+			boton.addActionListener(e -> {
+				for (BotonRedondeado nav : botones) {
+					nav.setBackground(SIDEBAR_FONDO);
+				}
+				boton.setBackground(COLOR_PRIMARIO);
+				cardLayout.show(contenido, boton.getName());
+			});
+		}
 	}
 
 	private List<SolicitudAdopcion> cargarMisSolicitudesBD() {
@@ -109,76 +238,180 @@ public class PantallaUsuario extends JFrame {
 	}
 
 	private JPanel crearPanelAnimales() {
-		JPanel panelanimales = new JPanel(new BorderLayout(5, 10));
-		panelanimales.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+		JPanel panel = new JPanel(new BorderLayout(0, 16));
+		panel.setBackground(FONDO_GENERAL);
+
 		modeloAnimales = new AnimalTableModel(listaAnimales);
 		tablaAnimales = new JTable(modeloAnimales);
 		tablaAnimales.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		tablaAnimales.setRowHeight(24);
+		tablaAnimales.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
 		tablaAnimales.getColumnModel().getColumn(0).setPreferredWidth(55);
+		tablaAnimales.getColumnModel().getColumn(4).setCellRenderer(crearRendererEstadoAnimal());
 		tablaAnimales.getColumnModel().getColumn(5).setHeaderValue("Solicitar Adopción");
-		tablaAnimales.getTableHeader().repaint();
+		tablaAnimales.getColumnModel().getColumn(5).setMinWidth(115);
+		tablaAnimales.getColumnModel().getColumn(5).setMaxWidth(130);
+		tablaAnimales.getColumnModel().getColumn(5).setPreferredWidth(120);
+		tablaAnimales.getColumnModel().getColumn(5).setCellRenderer(
+				crearRendererBoton("Adoptar", COLOR_PRIMARIO, COLOR_PRIMARIO_HOVER));
+		estilizarTabla(tablaAnimales);
 
-		tablaAnimales.getColumnModel().getColumn(5).setPreferredWidth(20);
-		tablaAnimales.getColumnModel().getColumn(5).setCellRenderer(new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
+		filtroAnimales = new TableRowSorter<>(modeloAnimales);
+		tablaAnimales.setRowSorter(filtroAnimales);
 
+		tablaAnimales.addMouseListener(new MouseAdapter() {
 			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				JButton botonCelda = new JButton("Adoptar");
-				botonCelda.setBackground(Color.BLACK);
-				botonCelda.setForeground(Color.WHITE);
-				botonCelda.setFont(new Font("Arial", Font.BOLD, 12));
-				return botonCelda;
-			}
-		});
-
-		tablaAnimales.addMouseListener(new java.awt.event.MouseAdapter() {
-			@Override
-			public void mouseClicked(java.awt.event.MouseEvent e) {
+			public void mouseClicked(MouseEvent e) {
+				int filaVista = tablaAnimales.rowAtPoint(e.getPoint());
 				int columnaClic = tablaAnimales.columnAtPoint(e.getPoint());
-				int filaClic = tablaAnimales.rowAtPoint(e.getPoint());
-
-				if (columnaClic == 5 && filaClic != -1) {
-					solicitarAdopcion(filaClic);
+				if (columnaClic == 5 && filaVista != -1) {
+					int filaModelo = tablaAnimales.convertRowIndexToModel(filaVista);
+					solicitarAdopcion(filaModelo);
 				}
 			}
 		});
 
-		tablaAnimales.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
+		JPanel resumen = new JPanel(new GridLayout(1, 4, 16, 0));
+		resumen.setOpaque(false);
+		resumen.setPreferredSize(new Dimension(0, 52));
+		resumen.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+		resumen.add(crearTarjetaKPI("DISPONIBLES", "0", new Color(0x16, 0x65, 0x34), "DISPONIBLES"));
+		resumen.add(crearTarjetaKPI("MIS SOLICITUDES", "0", TEXTO_PRINCIPAL, "TOTAL_SOLICITUDES"));
+		resumen.add(crearTarjetaKPI("PENDIENTES", "0", new Color(0x85, 0x4D, 0x0E), "SOLICITUDES_PENDIENTES"));
+		resumen.add(crearTarjetaKPI("MIS CITAS", "0", new Color(0x1D, 0x4E, 0xD8), "TOTAL_CITAS"));
+
+		JPanel barraFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+		barraFiltros.setOpaque(false);
+		campoBusquedaAnimales = new JTextField("Buscar por nombre, raza o ID...");
+		campoBusquedaAnimales.setForeground(TEXTO_SECUNDARIO);
+		campoBusquedaAnimales.setPreferredSize(new Dimension(260, 38));
+		campoBusquedaAnimales.setFont(FUENTE_CONTENIDO);
+		campoBusquedaAnimales.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createLineBorder(BORDE_SUAVE),
+				BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+		campoBusquedaAnimales.addFocusListener(new FocusAdapter() {
+			@Override
+			public void focusGained(FocusEvent e) {
+				if (campoBusquedaAnimales.getText().startsWith("Buscar por")) {
+					campoBusquedaAnimales.setText("");
+				}
+				campoBusquedaAnimales.setForeground(TEXTO_PRINCIPAL);
+			}
 
 			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-				if (isSelected) {
-					c.setBackground(table.getBackground());
-					c.setForeground(table.getForeground());
-				} else if (value instanceof EstadoAnimal) {
-					c.setForeground(Color.BLACK);
-					EstadoAnimal estado = (EstadoAnimal) value;
-					if (estado == EstadoAnimal.DISPONIBLE) {
-						c.setBackground(new Color(215, 245, 220));
-					} else if (estado == EstadoAnimal.ADOPTADO) {
-						c.setBackground(new Color(255, 215, 215));
-					} else {
-						c.setBackground(new Color(255, 248, 200));
+			public void focusLost(FocusEvent e) {
+				if (campoBusquedaAnimales.getText().trim().isEmpty()) {
+					campoBusquedaAnimales.setText("Buscar por nombre, raza o ID...");
+					campoBusquedaAnimales.setForeground(TEXTO_SECUNDARIO);
+				}
+			}
+		});
+		campoBusquedaAnimales.getDocument().addDocumentListener(new DocumentListener() {
+			@Override
+			public void insertUpdate(DocumentEvent e) {
+				aplicarFiltroAnimales();
+			}
+
+			@Override
+			public void removeUpdate(DocumentEvent e) {
+				aplicarFiltroAnimales();
+			}
+
+			@Override
+			public void changedUpdate(DocumentEvent e) {
+				aplicarFiltroAnimales();
+			}
+		});
+
+		filtroEstadoAnimales = new JComboBox<>(new String[] { "Todos", "DISPONIBLE", "EN_ACOGIDA", "ADOPTADO" });
+		filtroEstadoAnimales.setPreferredSize(new Dimension(155, 38));
+		filtroEstadoAnimales.setFont(FUENTE_CONTENIDO);
+		filtroEstadoAnimales.addActionListener(e -> aplicarFiltroAnimales());
+
+		barraFiltros.add(campoBusquedaAnimales);
+		barraFiltros.add(filtroEstadoAnimales);
+
+		JPanel superior = new JPanel(new BorderLayout(0, 10));
+		superior.setOpaque(false);
+		superior.add(resumen, BorderLayout.NORTH);
+		superior.add(barraFiltros, BorderLayout.SOUTH);
+
+		panel.add(superior, BorderLayout.NORTH);
+		panel.add(crearScrollTabla(tablaAnimales), BorderLayout.CENTER);
+		return panel;
+	}
+
+	private JPanel crearTarjetaKPI(String titulo, String valor, Color colorValor, String clave) {
+		TarjetaKPI tarjeta = new TarjetaKPI();
+		tarjeta.setLayout(new BorderLayout(0, 4));
+		JLabel lblTitulo = new JLabel(titulo);
+		lblTitulo.setFont(crearFuente(Font.BOLD, 10));
+		lblTitulo.setForeground(TEXTO_SECUNDARIO);
+		JLabel lblValor = new JLabel(valor);
+		lblValor.setFont(crearFuente(Font.BOLD, 16));
+		lblValor.setForeground(colorValor);
+		tarjeta.add(lblTitulo, BorderLayout.NORTH);
+		tarjeta.add(lblValor, BorderLayout.CENTER);
+		etiquetasKPI.put(clave, lblValor);
+		return tarjeta;
+	}
+
+	private void actualizarResumenKPIs() {
+		int disponibles = 0;
+		for (Animal animal : listaAnimales) {
+			if (animal.getEstado() == EstadoAnimal.DISPONIBLE) {
+				disponibles++;
+			}
+		}
+		int pendientes = 0;
+		for (SolicitudAdopcion s : misSolicitudes) {
+			if (s.getEstado() == EstadoSolicitud.PENDIENTE) {
+				pendientes++;
+			}
+		}
+		if (etiquetasKPI.containsKey("DISPONIBLES")) {
+			etiquetasKPI.get("DISPONIBLES").setText(String.valueOf(disponibles));
+		}
+		if (etiquetasKPI.containsKey("TOTAL_SOLICITUDES")) {
+			etiquetasKPI.get("TOTAL_SOLICITUDES").setText(String.valueOf(misSolicitudes.size()));
+		}
+		if (etiquetasKPI.containsKey("SOLICITUDES_PENDIENTES")) {
+			etiquetasKPI.get("SOLICITUDES_PENDIENTES").setText(String.valueOf(pendientes));
+		}
+		if (etiquetasKPI.containsKey("TOTAL_CITAS")) {
+			etiquetasKPI.get("TOTAL_CITAS").setText(String.valueOf(misCitas.size()));
+		}
+	}
+
+	private void aplicarFiltroAnimales() {
+		if (filtroAnimales == null || campoBusquedaAnimales == null || filtroEstadoAnimales == null) {
+			return;
+		}
+		String texto = campoBusquedaAnimales.getText().trim();
+		if (texto.startsWith("Buscar por")) {
+			texto = "";
+		}
+		String estado = (String) filtroEstadoAnimales.getSelectedItem();
+		String textoFinal = texto.toLowerCase(Locale.ROOT);
+		filtroAnimales.setRowFilter(new RowFilter<AnimalTableModel, Integer>() {
+			@Override
+			public boolean include(Entry<? extends AnimalTableModel, ? extends Integer> entry) {
+				Object estadoValor = entry.getValue(4);
+				if (!"Todos".equals(estado) && (estadoValor == null || !estadoValor.toString().equals(estado))) {
+					return false;
+				}
+				if (textoFinal.isEmpty()) {
+					return true;
+				}
+				for (int columna = 0; columna <= 3; columna++) {
+					Object valor = entry.getValue(columna);
+					if (valor != null && valor.toString().toLowerCase(Locale.ROOT).contains(textoFinal)) {
+						return true;
 					}
 				}
-				return c;
+				return false;
 			}
 		});
-
-		JScrollPane scroll = new JScrollPane(tablaAnimales);
-		JPanel panelTabla = new JPanel(new BorderLayout());
-		panelTabla.setBorder(BorderFactory.createTitledBorder("Nuestros animales"));
-		panelTabla.add(scroll, BorderLayout.CENTER);
-		panelanimales.add(panelTabla, BorderLayout.CENTER);
-
-		return panelanimales;
 	}
 
 	// Siguiente código libre tipo S1, S2... revisando todas las solicitudes en BBDD
@@ -225,6 +458,7 @@ public class PantallaUsuario extends JFrame {
 			if (gestorBD.insertarSolicitud(nuevaSolicitud)) {
 				misSolicitudes.add(nuevaSolicitud);
 				modeloSolicitudes.fireTableDataChanged();
+				actualizarResumenKPIs();
 				JOptionPane.showMessageDialog(this, "Solicitud enviada. Se revisará pronto.",
 						"Éxito", JOptionPane.INFORMATION_MESSAGE);
 			} else {
@@ -235,73 +469,37 @@ public class PantallaUsuario extends JFrame {
 	}
 
 	private JPanel crearPanelMisSolicitudes() {
-		JPanel panelsolicitudes = new JPanel(new BorderLayout(5, 10));
-		panelsolicitudes.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+		JPanel panel = new JPanel(new BorderLayout(0, 12));
+		panel.setBackground(FONDO_TARJETA);
+		panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
 		modeloSolicitudes = new SolicitudTableModel(misSolicitudes);
 		tablaSolicitudes = new JTable(modeloSolicitudes);
 		tablaSolicitudes.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		tablaSolicitudes.setRowHeight(24);
-		tablaSolicitudes.getColumnModel().getColumn(5).setPreferredWidth(20);
+		tablaSolicitudes.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+		tablaSolicitudes.getColumnModel().getColumn(0).setPreferredWidth(60);
+		tablaSolicitudes.getColumnModel().getColumn(4).setCellRenderer(crearRendererEstadoSolicitud());
 		tablaSolicitudes.getColumnModel().getColumn(5).setHeaderValue("Retirar Solicitud");
+		tablaSolicitudes.getColumnModel().getColumn(5).setMinWidth(110);
+		tablaSolicitudes.getColumnModel().getColumn(5).setMaxWidth(125);
+		tablaSolicitudes.getColumnModel().getColumn(5).setPreferredWidth(115);
+		tablaSolicitudes.getColumnModel().getColumn(5).setCellRenderer(
+				crearRendererBoton("Retirar", BOTON_ELIMINAR, BOTON_ELIMINAR_HOVER));
+		estilizarTabla(tablaSolicitudes);
 
-		tablaSolicitudes.getColumnModel().getColumn(5).setCellRenderer(new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
-
+		tablaSolicitudes.addMouseListener(new MouseAdapter() {
 			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				JButton botonCelda = new JButton("Retirar");
-				botonCelda.setBackground(Color.RED);
-				botonCelda.setForeground(Color.WHITE);
-				botonCelda.setFont(new Font("Arial", Font.BOLD, 12));
-				return botonCelda;
-			}
-		});
-
-		tablaSolicitudes.addMouseListener(new java.awt.event.MouseAdapter() {
-			@Override
-			public void mouseClicked(java.awt.event.MouseEvent e) {
+			public void mouseClicked(MouseEvent e) {
 				int columnaClic = tablaSolicitudes.columnAtPoint(e.getPoint());
 				int filaClic = tablaSolicitudes.rowAtPoint(e.getPoint());
-
 				if (columnaClic == 5 && filaClic != -1) {
 					retirarSolicitud(filaClic);
 				}
 			}
 		});
 
-		tablaSolicitudes.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-				if (isSelected) {
-					c.setBackground(table.getSelectionBackground());
-					c.setForeground(table.getSelectionForeground());
-				} else if (value instanceof EstadoSolicitud) {
-					c.setForeground(Color.BLACK);
-					EstadoSolicitud solicitud = (EstadoSolicitud) value;
-
-					if (solicitud == EstadoSolicitud.APROBADA) {
-						c.setBackground(new Color(215, 245, 220));
-					} else if (solicitud == EstadoSolicitud.RECHAZADA) {
-						c.setBackground(new Color(255, 215, 215));
-					} else {
-						c.setBackground(new Color(255, 248, 200));
-					}
-				}
-				return c;
-			}
-		});
-
-		JScrollPane scroll = new JScrollPane(tablaSolicitudes);
-		JPanel panelTablaSol = new JPanel(new BorderLayout());
-		panelTablaSol.setBorder(BorderFactory.createTitledBorder("Tus Solicitudes"));
-		panelTablaSol.add(scroll, BorderLayout.CENTER);
-		panelsolicitudes.add(panelTablaSol, BorderLayout.CENTER);
-		return panelsolicitudes;
+		panel.add(crearScrollTabla(tablaSolicitudes), BorderLayout.CENTER);
+		return panel;
 	}
 
 	private void retirarSolicitud(int fila) {
@@ -312,6 +510,7 @@ public class PantallaUsuario extends JFrame {
 			if (gestorBD.borrarSolicitud(seleccionada.getId())) {
 				misSolicitudes.remove(fila);
 				modeloSolicitudes.fireTableDataChanged();
+				actualizarResumenKPIs();
 			} else {
 				JOptionPane.showMessageDialog(this, "Error al eliminar la solicitud de la base de datos.",
 						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
@@ -320,13 +519,41 @@ public class PantallaUsuario extends JFrame {
 	}
 
 	private JPanel crearPanelMisCitas() {
-		JPanel panelcitas = new JPanel(new BorderLayout());
-		panelcitas.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+		JPanel panel = new JPanel(new BorderLayout(0, 12));
+		panel.setBackground(FONDO_TARJETA);
+		panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
 		modeloCitas = new CitaTableModel(misCitas);
 		tablaCitas = new JTable(modeloCitas);
 		tablaCitas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		tablaCitas.setRowHeight(24);
+		tablaCitas.getColumnModel().getColumn(0).setPreferredWidth(50);
+		tablaCitas.getColumnModel().getColumn(1).setPreferredWidth(120);
+		tablaCitas.getColumnModel().getColumn(2).setPreferredWidth(140);
+
+		tablaCitas.getColumnModel().getColumn(6).setHeaderValue("Detalles de la Cita");
+		tablaCitas.getColumnModel().getColumn(6).setPreferredWidth(105);
+		tablaCitas.getColumnModel().getColumn(6).setCellRenderer(
+				crearRendererBoton("Detalles", BOTON_DETALLES, BOTON_DETALLES_HOVER));
+
+		tablaCitas.getColumnModel().getColumn(7).setHeaderValue("Cancelar Cita");
+		tablaCitas.getColumnModel().getColumn(7).setPreferredWidth(105);
+		tablaCitas.getColumnModel().getColumn(7).setCellRenderer(
+				crearRendererBoton("Cancelar", BOTON_ELIMINAR, BOTON_ELIMINAR_HOVER));
+
+		tablaCitas.getColumnModel().getColumn(5).setCellRenderer(crearRendererEstadoCita());
+
+		tablaCitas.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				int columnaClic = tablaCitas.columnAtPoint(e.getPoint());
+				int filaClic = tablaCitas.rowAtPoint(e.getPoint());
+				if (columnaClic == 6 && filaClic != -1) {
+					detallesCita(filaClic);
+				} else if (columnaClic == 7 && filaClic != -1) {
+					cancelarCita(filaClic);
+				}
+			}
+		});
 
 		tablaCitas.getColumnModel().getColumn(2).setCellRenderer(new DefaultTableCellRenderer() {
 			private static final long serialVersionUID = 1L;
@@ -335,12 +562,11 @@ public class PantallaUsuario extends JFrame {
 			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
 					boolean hasFocus, int row, int column) {
 				Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-
 				if (isSelected) {
 					c.setBackground(table.getSelectionBackground());
 					c.setForeground(table.getSelectionForeground());
 				} else if (value instanceof TipoCita) {
-					c.setForeground(Color.BLACK);
+					c.setForeground(TEXTO_PRINCIPAL);
 					TipoCita tipo = (TipoCita) value;
 					if (tipo == TipoCita.VETERINARIO) {
 						c.setBackground(new Color(220, 235, 255));
@@ -358,83 +584,9 @@ public class PantallaUsuario extends JFrame {
 			}
 		});
 
-		tablaCitas.getColumnModel().getColumn(6).setHeaderValue("Detalles de la Cita");
-		tablaCitas.getColumnModel().getColumn(7).setHeaderValue("Cancelar Cita");
-		tablaCitas.getColumnModel().getColumn(6).setCellRenderer(new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				JButton botonCelda = new JButton("Detalles");
-				botonCelda.setBackground(Color.BLACK);
-				botonCelda.setForeground(Color.WHITE);
-				botonCelda.setFont(new Font("Arial", Font.BOLD, 12));
-				return botonCelda;
-			}
-		});
-
-		tablaCitas.addMouseListener(new java.awt.event.MouseAdapter() {
-			@Override
-			public void mouseClicked(java.awt.event.MouseEvent e) {
-				int columnaClic = tablaCitas.columnAtPoint(e.getPoint());
-				int filaClic = tablaCitas.rowAtPoint(e.getPoint());
-
-				if (columnaClic == 6 && filaClic != -1) {
-					detallesCita(filaClic);
-				} else if (columnaClic == 7 && filaClic != -1) {
-					cancelarCita(filaClic);
-				}
-			}
-		});
-
-		tablaCitas.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				JButton botonCelda = new JButton("Cancelar");
-				botonCelda.setBackground(Color.RED);
-				botonCelda.setForeground(Color.WHITE);
-				botonCelda.setFont(new Font("Arial", Font.BOLD, 12));
-				return botonCelda;
-			}
-		});
-
-		tablaCitas.getColumnModel().getColumn(5).setCellRenderer(new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-
-				if (isSelected) {
-					c.setBackground(table.getSelectionBackground());
-					c.setForeground(table.getSelectionForeground());
-				} else if (value instanceof EstadoCita) {
-					c.setForeground(Color.BLACK);
-					EstadoCita estado = (EstadoCita) value;
-					if (estado == EstadoCita.ATENDIDA) {
-						c.setBackground(new Color(215, 245, 220));
-					} else if (estado == EstadoCita.CANCELADA) {
-						c.setBackground(new Color(255, 215, 215));
-					} else {
-						c.setBackground(new Color(255, 248, 200));
-					}
-				}
-				return c;
-			}
-		});
-
-		JScrollPane scroll = new JScrollPane(tablaCitas);
-		JPanel panelTablaCit = new JPanel(new BorderLayout());
-		panelTablaCit.setBorder(BorderFactory.createTitledBorder("Tus Citas"));
-		panelTablaCit.add(scroll, BorderLayout.CENTER);
-		panelcitas.add(panelTablaCit, BorderLayout.CENTER);
-
-		return panelcitas;
+		estilizarTabla(tablaCitas);
+		panel.add(crearScrollTabla(tablaCitas), BorderLayout.CENTER);
+		return panel;
 	}
 
 	private void detallesCita(int fila) {
@@ -447,19 +599,259 @@ public class PantallaUsuario extends JFrame {
 
 	private void cancelarCita(int fila) {
 		CitaAgenda seleccionado = misCitas.get(fila);
-
 		int pregunta = JOptionPane.showConfirmDialog(this,
 				"¿Deseas cancelar la cita del día " + seleccionado.getFechaHora() + " para " + seleccionado.getTipoCita() + "?",
-				"Confirmar solicitud", JOptionPane.YES_NO_OPTION);
+				"Confirmar cancelación", JOptionPane.YES_NO_OPTION);
 		if (pregunta == JOptionPane.YES_OPTION) {
 			seleccionado.setEstado(EstadoCita.CANCELADA);
 			if (gestorBD.modificarCita(seleccionado)) {
 				modeloCitas.fireTableDataChanged();
+				actualizarResumenKPIs();
 				JOptionPane.showMessageDialog(this, "Cita cancelada.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
 			} else {
 				JOptionPane.showMessageDialog(this, "Error al cancelar la cita en la base de datos.",
 						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
 			}
+		}
+	}
+
+	private void estilizarTabla(JTable tabla) {
+		tabla.setRowHeight(40);
+		tabla.setFont(FUENTE_CONTENIDO);
+		tabla.setForeground(TEXTO_PRINCIPAL);
+		tabla.setBackground(FONDO_TARJETA);
+		tabla.setSelectionBackground(SELECCION_TABLA);
+		tabla.setSelectionForeground(TEXTO_PRINCIPAL);
+		tabla.setShowVerticalLines(false);
+		tabla.setShowHorizontalLines(true);
+		tabla.setGridColor(BORDE_SUAVE);
+		tabla.setIntercellSpacing(new Dimension(0, 1));
+
+		JTableHeader cabecera = tabla.getTableHeader();
+		cabecera.setPreferredSize(new Dimension(cabecera.getWidth(), 38));
+		cabecera.setFont(FUENTE_ENCABEZADO_TABLA);
+		cabecera.setBackground(new Color(0xF8, 0xFA, 0xFC));
+		cabecera.setForeground(new Color(0x47, 0x55, 0x69));
+		cabecera.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xCB, 0xD5, 0xE1)));
+		cabecera.setReorderingAllowed(false);
+
+		DefaultTableCellRenderer cabeceraRenderer = new DefaultTableCellRenderer();
+		cabeceraRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+		cabeceraRenderer.setFont(FUENTE_ENCABEZADO_TABLA);
+		cabeceraRenderer.setBackground(new Color(0xF8, 0xFA, 0xFC));
+		cabeceraRenderer.setForeground(new Color(0x47, 0x55, 0x69));
+		cabeceraRenderer.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xCB, 0xD5, 0xE1)));
+		cabecera.setDefaultRenderer(cabeceraRenderer);
+
+		tabla.addMouseMotionListener(new MouseMotionAdapter() {
+			@Override
+			public void mouseMoved(MouseEvent e) {
+				int columna = tabla.columnAtPoint(e.getPoint());
+				tabla.setCursor(columna >= 0 ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+				tabla.repaint();
+			}
+		});
+	}
+
+	private JScrollPane crearScrollTabla(JTable tabla) {
+		JScrollPane scroll = new JScrollPane(tabla);
+		scroll.setBackground(FONDO_TARJETA);
+		scroll.getViewport().setBackground(FONDO_TARJETA);
+		scroll.setBorder(BorderFactory.createLineBorder(BORDE_SUAVE, 1));
+		return scroll;
+	}
+
+	private DefaultTableCellRenderer crearRendererBoton(String texto, Color normal, Color hover) {
+		return new DefaultTableCellRenderer() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+					boolean hasFocus, int row, int column) {
+				JPanel contenedor = new JPanel(new BorderLayout());
+				contenedor.setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
+				contenedor.setBackground(isSelected ? SELECCION_TABLA : FONDO_TARJETA);
+
+				boolean sobreCelda = false;
+				Point posicion = table.getMousePosition();
+				if (posicion != null) {
+					sobreCelda = table.rowAtPoint(posicion) == row && table.columnAtPoint(posicion) == column;
+				}
+
+				JButton boton = new JButton(texto);
+				boton.setFont(FUENTE_BOTON);
+				boton.setForeground(Color.WHITE);
+				boton.setBackground(sobreCelda ? hover : normal);
+				boton.setOpaque(true);
+				boton.setBorderPainted(false);
+				boton.setFocusPainted(false);
+				boton.setMargin(new Insets(6, 10, 6, 10));
+				contenedor.add(boton, BorderLayout.CENTER);
+				return contenedor;
+			}
+		};
+	}
+
+	private DefaultTableCellRenderer crearRendererEstadoAnimal() {
+		return new DefaultTableCellRenderer() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+					boolean hasFocus, int row, int column) {
+				JLabel etiqueta = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+				etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
+				etiqueta.setFont(FUENTE_BOTON);
+				String estadoTexto = value == null ? "" : value.toString().replace('_', ' ').toUpperCase();
+				etiqueta.setText(estadoTexto);
+				if (value == EstadoAnimal.DISPONIBLE) {
+					etiqueta.setBackground(new Color(0xDC, 0xFC, 0xE7));
+					etiqueta.setForeground(new Color(0x16, 0x65, 0x34));
+				} else if (value == EstadoAnimal.EN_ACOGIDA) {
+					etiqueta.setBackground(new Color(0xFE, 0xF9, 0xC3));
+					etiqueta.setForeground(new Color(0x85, 0x4D, 0x0E));
+				} else if (value == EstadoAnimal.ADOPTADO) {
+					etiqueta.setBackground(new Color(0xFE, 0xE2, 0xE2));
+					etiqueta.setForeground(new Color(0x99, 0x1B, 0x1B));
+				} else {
+					etiqueta.setBackground(FONDO_TARJETA);
+					etiqueta.setForeground(TEXTO_SECUNDARIO);
+				}
+				etiqueta.setOpaque(true);
+				etiqueta.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+				return etiqueta;
+			}
+		};
+	}
+
+	private DefaultTableCellRenderer crearRendererEstadoSolicitud() {
+		return new DefaultTableCellRenderer() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+					boolean hasFocus, int row, int column) {
+				JLabel etiqueta = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+				etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
+				etiqueta.setFont(FUENTE_BOTON);
+				String texto = value == null ? "" : value.toString().replace('_', ' ').toUpperCase();
+				etiqueta.setText(texto);
+				etiqueta.setOpaque(true);
+				if (value instanceof EstadoSolicitud) {
+					EstadoSolicitud estado = (EstadoSolicitud) value;
+					if (estado == EstadoSolicitud.APROBADA) {
+						etiqueta.setBackground(new Color(0xDC, 0xFC, 0xE7));
+						etiqueta.setForeground(new Color(0x16, 0x65, 0x34));
+					} else if (estado == EstadoSolicitud.RECHAZADA) {
+						etiqueta.setBackground(new Color(0xFE, 0xE2, 0xE2));
+						etiqueta.setForeground(new Color(0x99, 0x1B, 0x1B));
+					} else {
+						etiqueta.setBackground(new Color(0xFE, 0xF9, 0xC3));
+						etiqueta.setForeground(new Color(0x85, 0x4D, 0x0E));
+					}
+				}
+				return etiqueta;
+			}
+		};
+	}
+
+	private DefaultTableCellRenderer crearRendererEstadoCita() {
+		return new DefaultTableCellRenderer() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+					boolean hasFocus, int row, int column) {
+				JLabel etiqueta = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+				etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
+				etiqueta.setFont(FUENTE_BOTON);
+				String texto = value == null ? "" : value.toString().replace('_', ' ').toUpperCase();
+				etiqueta.setText(texto);
+				etiqueta.setOpaque(true);
+				if (value instanceof EstadoCita) {
+					EstadoCita estado = (EstadoCita) value;
+					if (estado == EstadoCita.ATENDIDA) {
+						etiqueta.setBackground(new Color(0xDC, 0xFC, 0xE7));
+						etiqueta.setForeground(new Color(0x16, 0x65, 0x34));
+					} else if (estado == EstadoCita.CANCELADA) {
+						etiqueta.setBackground(new Color(0xFE, 0xE2, 0xE2));
+						etiqueta.setForeground(new Color(0x99, 0x1B, 0x1B));
+					} else {
+						etiqueta.setBackground(new Color(0xFE, 0xF9, 0xC3));
+						etiqueta.setForeground(new Color(0x85, 0x4D, 0x0E));
+					}
+				}
+				return etiqueta;
+			}
+		};
+	}
+
+	private class BotonRedondeado extends JButton {
+		private static final long serialVersionUID = 1L;
+		private final Color colorNormal;
+		private final Color colorHover;
+		private final int radio;
+
+		BotonRedondeado(String texto, Color normal, Color hover, int radio) {
+			super(texto);
+			this.colorNormal = normal;
+			this.colorHover = hover;
+			this.radio = radio;
+			setFont(FUENTE_BOTON);
+			setForeground(Color.WHITE);
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			setFocusPainted(false);
+			setBorderPainted(false);
+			setContentAreaFilled(false);
+			setOpaque(false);
+			setMargin(new Insets(8, 14, 8, 14));
+			addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseEntered(MouseEvent e) {
+					setBackground(colorHover);
+					repaint();
+				}
+
+				@Override
+				public void mouseExited(MouseEvent e) {
+					setBackground(colorNormal);
+					repaint();
+				}
+			});
+			setBackground(colorNormal);
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(getBackground());
+			g2.fillRoundRect(0, 0, getWidth(), getHeight(), radio, radio);
+			g2.dispose();
+			super.paintComponent(g);
+		}
+	}
+
+	private class TarjetaKPI extends JPanel {
+		private static final long serialVersionUID = 1L;
+
+		TarjetaKPI() {
+			setOpaque(false);
+			setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+			setPreferredSize(new Dimension(0, 52));
+			setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(FONDO_TARJETA);
+			g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+			g2.setColor(BORDE_SUAVE);
+			g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+			g2.dispose();
+			super.paintComponent(g);
 		}
 	}
 
