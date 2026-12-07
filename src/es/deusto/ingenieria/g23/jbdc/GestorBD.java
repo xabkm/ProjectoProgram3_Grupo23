@@ -674,6 +674,7 @@ public class GestorBD {
     // DATOS
     // mocks animal IAG Gemini (los mismos que estan en la clase PantallaAdministracion)
     public static List<Animal> cargarAnimalesPrueba() {
+    	/*
         List<String> fotosPruebaToby = new ArrayList<>();
         fotosPruebaToby.add("resources/images/A001.png");
         fotosPruebaToby.add("resources/images/A0012.png");
@@ -697,17 +698,20 @@ public class GestorBD {
         List<String> fotosPruebaTito = new ArrayList<>();
         fotosPruebaTito.add("resources/images/A007.png");
         fotosPruebaTito.add("resources/images/A0071.png");
-     
+        List<String> fotosPruebaCalamardo = new ArrayList<>();
+        fotosPruebaCalamardo.add("resources/images/A008.png");
+        fotosPruebaCalamardo.add("resources/images/A0081.png");
+     */
         List<Animal> mocks = new ArrayList<>();
 
-        mocks.add(new Animal("A001", "Toby", Especie.PERRO, "Mestizo", LocalDate.of(2022, 5, 10), EstadoAnimal.DISPONIBLE, "Es un perro miedoso", true, true, fotosPruebaToby));
-        mocks.add(new Animal("A002", "Luna", Especie.GATO, "Siamés", LocalDate.of(2023, 8, 20), EstadoAnimal.EN_ACOGIDA, "Es una gata que trepa muy bien", false, true, fotosPruebaLuna));
-        mocks.add(new Animal("A003", "Max", Especie.PERRO, "Labrador", LocalDate.of(2021, 2, 15), EstadoAnimal.ADOPTADO, "Es un perro jugueton", true, false, fotosPruebaMax));
-        mocks.add(new Animal("A004", "Kivi", Especie.PERRO, "Galgo", LocalDate.of(2016, 3, 15), EstadoAnimal.ADOPTADO, "Le encanta correr pero se cansa rápido", false, false, fotosPruebaKivi));
-        mocks.add(new Animal("A005", "Coco", Especie.LORO, "Guacamayo", LocalDate.of(2007, 6, 8), EstadoAnimal.DISPONIBLE, "Le gusta cantar Rosalia", false, true, fotosPruebaCoco));
-        mocks.add(new Animal("A006", "Anubis", Especie.GATO, "Sphynx", LocalDate.of(2018, 9, 8), EstadoAnimal.DISPONIBLE, "Es un gato muy cariñoso. Además no suelta pelos", true, true, fotosPruebaAnubis));
-        mocks.add(new Animal("A007", "Tito", Especie.LORO, "Cacatúa", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Es un loro muy inteligente y expresivo", false, false, fotosPruebaTito));
-        mocks.add(new Animal("A008", "Calamardo", Especie.OTRO, "Calamar", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Toca el clarinete", false, false, fotosPruebaTito));
+        mocks.add(new Animal("A001", "Toby", Especie.PERRO, "Mestizo", LocalDate.of(2022, 5, 10), EstadoAnimal.DISPONIBLE, "Es un perro miedoso", true, true, null));
+        mocks.add(new Animal("A002", "Luna", Especie.GATO, "Siamés", LocalDate.of(2023, 8, 20), EstadoAnimal.EN_ACOGIDA, "Es una gata que trepa muy bien", false, true, null));
+        mocks.add(new Animal("A003", "Max", Especie.PERRO, "Labrador", LocalDate.of(2021, 2, 15), EstadoAnimal.ADOPTADO, "Es un perro jugueton", true, false, null));
+        mocks.add(new Animal("A004", "Kivi", Especie.PERRO, "Galgo", LocalDate.of(2016, 3, 15), EstadoAnimal.ADOPTADO, "Le encanta correr pero se cansa rápido", false, false, null));
+        mocks.add(new Animal("A005", "Coco", Especie.LORO, "Guacamayo", LocalDate.of(2007, 6, 8), EstadoAnimal.DISPONIBLE, "Le gusta cantar Rosalia", false, true, null));
+        mocks.add(new Animal("A006", "Anubis", Especie.GATO, "Sphynx", LocalDate.of(2018, 9, 8), EstadoAnimal.DISPONIBLE, "Es un gato muy cariñoso. Además no suelta pelos", true, true, null));
+        mocks.add(new Animal("A007", "Tito", Especie.LORO, "Cacatúa", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Es un loro muy inteligente y expresivo", false, false, null));
+        mocks.add(new Animal("A008", "Calamardo", Especie.OTRO, "Calamar", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Toca el clarinete", false, false, null));
 
         return mocks;
     }
