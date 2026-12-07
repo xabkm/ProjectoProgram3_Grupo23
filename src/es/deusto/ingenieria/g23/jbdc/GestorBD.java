@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import es.deusto.ingenieria.g23.domain.Administrador;
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.CitaAgenda;
 import es.deusto.ingenieria.g23.domain.Especie;
@@ -24,6 +25,7 @@ import es.deusto.ingenieria.g23.domain.EstadoSolicitud;
 import es.deusto.ingenieria.g23.domain.Persona;
 import es.deusto.ingenieria.g23.domain.SolicitudAdopcion;
 import es.deusto.ingenieria.g23.domain.TipoCita;
+import es.deusto.ingenieria.g23.domain.Usuario;
 
 public class GestorBD {
 	
@@ -153,6 +155,110 @@ public class GestorBD {
             System.err.format("[DB] Error al eliminar persona: %s\n", e.getMessage());
             return false;
         }
+    }
+
+    //IAG (herramienta: GitHub Copilot)
+    private void asegurarColumnaPassword(Connection con) throws SQLException {
+        boolean existeColumna = false;
+        try (PreparedStatement pstmt = con.prepareStatement("PRAGMA table_info(PERSONA)");
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                if ("PASSWORD".equalsIgnoreCase(rs.getString("name"))) {
+                    existeColumna = true;
+                    break;
+                }
+            }
+        }
+        if (!existeColumna) {
+            try (Statement stmt = con.createStatement()) {
+                stmt.execute("ALTER TABLE PERSONA ADD COLUMN PASSWORD TEXT");
+            }
+        }
+    }
+
+    //IAG (herramienta: GitHub Copilot)
+    public boolean existeEmail(String email) {
+        String sql = "SELECT 1 FROM PERSONA WHERE LOWER(EMAIL) = LOWER(?) LIMIT 1";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, email);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al comprobar email: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    //IAG (herramienta: GitHub Copilot)
+    public boolean registrarUsuario(Usuario u, String password) {
+        String sql = "INSERT INTO PERSONA (DNI, NOMBRE, APELLIDOS, EMAIL, TELEFONO, PASSWORD) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = conectar()) {
+            asegurarColumnaPassword(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, u.getDni());
+                pstmt.setString(2, u.getNombre());
+                pstmt.setString(3, u.getApellidos());
+                pstmt.setString(4, u.getEmail());
+                pstmt.setString(5, u.getTelefono());
+                pstmt.setString(6, password);
+                return pstmt.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al registrar usuario: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    //IAG (herramienta: GitHub Copilot)
+    public Persona autenticarUsuario(String identificador, String password) {
+        if (identificador == null || password == null) {
+            return null;
+        }
+        String idLimpio = identificador.trim();
+
+        // Cuentas por defecto preexistentes
+        if ((idLimpio.equalsIgnoreCase("usuario") || idLimpio.equalsIgnoreCase("usuario@refugio.es"))
+                && password.equals("1234")) {
+            Persona p = getPersonaPorDni("00000000T");
+            if (p != null) {
+                return new Usuario(p.getDni(), p.getNombre(), p.getApellidos(), p.getEmail(), p.getTelefono());
+            }
+            return new Usuario("00000000T", "usuario", "Prueba", "usuario@refugio.es", "600000000");
+        }
+        if ((idLimpio.equalsIgnoreCase("admin") || idLimpio.equalsIgnoreCase("admin@refugio.es"))
+                && password.equals("1234")) {
+            Persona p = getPersonaPorDni("11111111A");
+            if (p != null) {
+                return new Administrador(p.getDni(), p.getNombre(), p.getApellidos(), p.getEmail(), p.getTelefono());
+            }
+            return new Administrador("11111111A", "admin", "Principal", "admin@refugio.es", "600000001");
+        }
+
+        String sql = "SELECT DNI, NOMBRE, APELLIDOS, EMAIL, TELEFONO FROM PERSONA "
+                   + "WHERE (LOWER(EMAIL) = LOWER(?) OR LOWER(NOMBRE) = LOWER(?)) AND PASSWORD = ? LIMIT 1";
+        try (Connection con = conectar()) {
+            asegurarColumnaPassword(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, idLimpio);
+                pstmt.setString(2, idLimpio);
+                pstmt.setString(3, password);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    if (rs.next()) {
+                        return new Usuario(
+                                rs.getString("DNI"),
+                                rs.getString("NOMBRE"),
+                                rs.getString("APELLIDOS"),
+                                rs.getString("EMAIL"),
+                                rs.getString("TELEFONO")
+                        );
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al autenticar usuario: %s\n", e.getMessage());
+        }
+        return null;
     }
     
     // Metodos para Animal

@@ -2,12 +2,14 @@ package es.deusto.ingenieria.g23.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Image;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
@@ -22,11 +24,14 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.border.Border;
 import javax.swing.border.TitledBorder;
 
@@ -34,11 +39,16 @@ import es.deusto.ingenieria.g23.domain.Administrador;
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.Especie;
 import es.deusto.ingenieria.g23.domain.EstadoAnimal;
+import es.deusto.ingenieria.g23.domain.Persona;
 import es.deusto.ingenieria.g23.domain.Usuario;
 import es.deusto.ingenieria.g23.jbdc.GestorBD;
 
 public class PantallaCatalogo extends JFrame {
 	private static final long serialVersionUID = 1L;
+	//IAG (herramienta: GitHub Copilot)
+	private static Persona usuarioActual = null;
+	private static PantallaCatalogo instanciaActual = null;
+
 	private JPanel panelNorte, panelIzq, panelCentro, panelFiltros, pControles, contenedor;
 	private JTextField txtBuscar;
 	private JButton btnBuscar, btnPerfil, btnLimpiar;
@@ -49,6 +59,8 @@ public class PantallaCatalogo extends JFrame {
 
 	public PantallaCatalogo() {
 		gestorBD = new GestorBD();
+		//IAG (herramienta: GitHub Copilot)
+		instanciaActual = this;
 
 		setTitle("Catálogo de Adopciones");
 		setSize(950, 600);
@@ -86,20 +98,24 @@ public class PantallaCatalogo extends JFrame {
 		Image usuarioEsc = imUsuarioSinEscalar.getImage().getScaledInstance(30, 30, Image.SCALE_SMOOTH);
 		ImageIcon imUsuario = new ImageIcon(usuarioEsc);
 
-		btnPerfil = new JButton("Cuenta ", imUsuario);
+		//IAG (herramienta: GitHub Copilot)
+		btnPerfil = new JButton("Cuenta", imUsuario);
 		btnPerfil.setFont(new Font("SansSerif", Font.BOLD, 13));
 		btnPerfil.setForeground(Color.ORANGE.darker());
 		btnPerfil.setOpaque(true);
 		btnPerfil.setBackground(Color.WHITE);
 		btnPerfil.setIconTextGap(10);
-		btnPerfil.setBorder(BorderFactory.createLineBorder(Color.YELLOW.darker(), 2));
+		btnPerfil.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createLineBorder(Color.YELLOW.darker(), 2),
+				BorderFactory.createEmptyBorder(2, 8, 2, 10)));
 		btnPerfil.setCursor(new Cursor(Cursor.HAND_CURSOR));
 		btnPerfil.setContentAreaFilled(false);
 		btnPerfil.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				abrirCuenta();
+				mostrarMenuCuenta();
 			}
 		});
+		actualizarBotonCuenta();
 
 		// boton quienes somos
 		JButton btnQuienes = new JButton("Quiénes somos");
@@ -233,35 +249,98 @@ public class PantallaCatalogo extends JFrame {
 				mostrarAnimales();
 			}
 
-			// abrir el panel de administracion o usuario:
-			private void abrirCuenta() {
-				JTextField txtUsuario = new JTextField(15);
-				javax.swing.JPasswordField txtClave = new javax.swing.JPasswordField(15);
-				JPanel formulario = new JPanel(new GridLayout(0, 1, 5, 5));
-				formulario.add(new JLabel("Usuario:"));
-				formulario.add(txtUsuario);
-				formulario.add(new JLabel("Contraseña:"));
-				formulario.add(txtClave);
+			//IAG (herramienta: GitHub Copilot)
+			public static Persona getUsuarioActual() {
+				return usuarioActual;
+			}
 
-				int opcion = JOptionPane.showConfirmDialog(this,
-						formulario,
-						"Iniciar Sesion", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+			//IAG (herramienta: GitHub Copilot)
+			public static void setUsuarioActual(Persona usuario) {
+				usuarioActual = usuario;
+				if (instanciaActual != null) {
+					instanciaActual.actualizarBotonCuenta();
+				}
+			}
 
-				if (opcion != JOptionPane.OK_OPTION) {
+			//IAG (herramienta: GitHub Copilot)
+			public void actualizarBotonCuenta() {
+				if (btnPerfil == null) {
 					return;
 				}
-				String nombre = txtUsuario.getText().trim();
-				String clave = new String(txtClave.getPassword());
-
-				if (nombre.equals("usuario") && clave.equals("1234")) {
-					Usuario usuario = new Usuario("00000000T", "usuario", "Prueba", "usuario@refugio.es", "600000000");
-					new PantallaUsuario(usuario).setVisible(true);
-				} else if (nombre.equals("admin") && clave.equals("1234")) {
-					Administrador admin = new Administrador("11111111A", "admin", "Principal", "admin@refugio.es", "600000001");
-					new PantallaAdministracion(admin).setVisible(true);
+				if (usuarioActual == null) {
+					btnPerfil.setText("Cuenta");
 				} else {
-					JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos", "Error", JOptionPane.ERROR_MESSAGE);
+					btnPerfil.setText(usuarioActual.getNombre());
 				}
+				btnPerfil.revalidate();
+				btnPerfil.repaint();
+			}
+
+			//IAG (herramienta: GitHub Copilot)
+			private void mostrarMenuCuenta() {
+				JPopupMenu menuCuenta = new JPopupMenu();
+
+				if (usuarioActual == null) {
+					JMenuItem itemLogin = new JMenuItem("Iniciar sesión");
+					itemLogin.addActionListener(e -> {
+						DialogoLogin dialogoLogin = new DialogoLogin(this, gestorBD);
+						dialogoLogin.setVisible(true);
+					});
+
+					JMenuItem itemRegistro = new JMenuItem("Registrarse");
+					itemRegistro.addActionListener(e -> {
+						DialogoRegistro dialogoRegistro = new DialogoRegistro(this, gestorBD);
+						dialogoRegistro.setVisible(true);
+					});
+
+					menuCuenta.add(itemLogin);
+					menuCuenta.add(itemRegistro);
+				} else {
+					if (usuarioActual instanceof Administrador) {
+						JMenuItem itemAdmin = new JMenuItem("Panel de Administración");
+						itemAdmin.addActionListener(e -> new PantallaAdministracion(usuarioActual).setVisible(true));
+						menuCuenta.add(itemAdmin);
+					} else if (usuarioActual instanceof Usuario) {
+						JMenuItem itemPerfil = new JMenuItem("Mi Perfil");
+						itemPerfil.addActionListener(e -> new PantallaUsuario(usuarioActual).setVisible(true));
+						menuCuenta.add(itemPerfil);
+					}
+
+					menuCuenta.addSeparator();
+
+					JMenuItem itemCerrarSesion = new JMenuItem("Cerrar sesión");
+					itemCerrarSesion.addActionListener(e -> {
+						setUsuarioActual(null);
+						JOptionPane.showMessageDialog(this,
+								"Has cerrado sesión correctamente.",
+								"Sesión cerrada", JOptionPane.INFORMATION_MESSAGE);
+					});
+					menuCuenta.add(itemCerrarSesion);
+				}
+
+				menuCuenta.show(btnPerfil, 0, btnPerfil.getHeight());
+			}
+
+			//IAG (herramienta: GitHub Copilot)
+			public static void abrirFormularioConSesion(Component padre, Animal animal) {
+				if (usuarioActual == null) {
+					JOptionPane.showMessageDialog(padre,
+							"Es necesario tener una cuenta e iniciar sesión para adoptar o pedir cita.",
+							"Sesión requerida", JOptionPane.INFORMATION_MESSAGE);
+
+					Window ventanaPadre = (padre instanceof Window)
+							? (Window) padre
+							: SwingUtilities.getWindowAncestor(padre);
+					GestorBD gestor = (instanciaActual != null) ? instanciaActual.gestorBD : new GestorBD();
+					DialogoLogin dialogoLogin = new DialogoLogin(ventanaPadre, gestor);
+					dialogoLogin.setVisible(true);
+
+					if (usuarioActual == null) {
+						return;
+					}
+				}
+
+				new PantallaFormulario(animal, usuarioActual);
 			}
 
 			private void abrirDetalle(Animal animal) {

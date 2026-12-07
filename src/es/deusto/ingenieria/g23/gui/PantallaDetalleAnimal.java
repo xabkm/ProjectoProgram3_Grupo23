@@ -218,12 +218,12 @@ public class PantallaDetalleAnimal extends JFrame {
             }
         });
 
-        // Evento boton Ir a adoptar
+        //IAG (herramienta: GitHub Copilot)
+        // Evento boton Ir a adoptar (comprueba sesión activa antes de abrir el formulario)
         btnAdoptar.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                PantallaFormulario formulario = new PantallaFormulario(animal);
-                formulario.setVisible(true);
+                PantallaCatalogo.abrirFormularioConSesion(PantallaDetalleAnimal.this, animal);
             }
         });
     }

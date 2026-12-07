@@ -31,7 +31,13 @@ public class PantallaFormulario extends JFrame {
 	private static final long serialVersionUID = 1L;
 	private GestorBD gestorBD;
 
+	//IAG (herramienta: GitHub Copilot)
 	public PantallaFormulario(Animal animal) {
+		this(animal, PantallaCatalogo.getUsuarioActual());
+	}
+
+	//IAG (herramienta: GitHub Copilot)
+	public PantallaFormulario(Animal animal, Persona usuarioActual) {
 		this.gestorBD = new GestorBD();
 
 		JFrame panelPrincipal = this;
@@ -62,6 +68,25 @@ public class PantallaFormulario extends JFrame {
 		JTextField campoDni = new JTextField(20);
 		JTextField campoEmail = new JTextField(20);
 		JTextField campoTlf = new JTextField(20);
+
+		//IAG (herramienta: GitHub Copilot)
+		if (usuarioActual != null) {
+			if (usuarioActual.getNombre() != null) {
+				campoNombre.setText(usuarioActual.getNombre());
+			}
+			if (usuarioActual.getApellidos() != null) {
+				campoApellidos.setText(usuarioActual.getApellidos());
+			}
+			if (usuarioActual.getDni() != null) {
+				campoDni.setText(usuarioActual.getDni());
+			}
+			if (usuarioActual.getEmail() != null) {
+				campoEmail.setText(usuarioActual.getEmail());
+			}
+			if (usuarioActual.getTelefono() != null) {
+				campoTlf.setText(usuarioActual.getTelefono());
+			}
+		}
 
 		pnlFormulario.add(crearFila("Nombre:", campoNombre));
 		pnlFormulario.add(crearFila("Apellidos:", campoApellidos));
