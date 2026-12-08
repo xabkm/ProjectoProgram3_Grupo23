@@ -20,7 +20,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
-import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,13 +42,14 @@ import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableRowSorter;
 
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.CitaAgenda;
-import es.deusto.ingenieria.g23.domain.EstadoAnimal;
+import es.deusto.ingenieria.g23.domain.Especie;
 import es.deusto.ingenieria.g23.domain.EstadoCita;
 import es.deusto.ingenieria.g23.domain.EstadoSolicitud;
 import es.deusto.ingenieria.g23.domain.Persona;
@@ -93,9 +94,9 @@ public class PantallaUsuario extends JFrame {
 	private Persona usuarioActual;
 	private transient GestorBD gestorBD;
 
-	private transient List<Animal> listaAnimales;
-	private AnimalTableModel modeloAnimales;
-	private JTable tablaAnimales;
+	private transient List<SolicitudAdopcion> historialAdopciones;
+	private HistorialAdopcionTableModel modeloHistorial;
+	private JTable tablaHistorial;
 
 	private transient List<SolicitudAdopcion> misSolicitudes;
 	private SolicitudTableModel modeloSolicitudes;
@@ -106,17 +107,17 @@ public class PantallaUsuario extends JFrame {
 	private JTable tablaCitas;
 
 	private final transient Map<String, JLabel> etiquetasKPI = new LinkedHashMap<>();
-	private transient TableRowSorter<AnimalTableModel> filtroAnimales;
-	private JTextField campoBusquedaAnimales;
-	private JComboBox<String> filtroEstadoAnimales;
+	private transient TableRowSorter<HistorialAdopcionTableModel> filtroHistorial;
+	private JTextField campoBusquedaHistorial;
+	private JComboBox<String> filtroEspecieHistorial;
 
 	@SuppressWarnings("this-escape")
 	public PantallaUsuario(Persona usuario) {
 		this.usuarioActual = usuario;
 		this.gestorBD = new GestorBD();
 
-		this.listaAnimales = gestorBD.getAnimales();
 		this.misSolicitudes = cargarMisSolicitudesBD();
+		this.historialAdopciones = cargarHistorialAdopciones();
 		this.misCitas = cargarMisCitasBD();
 
 		setTitle("Panel de Usuario - " + usuarioActual.getNombre());
@@ -132,7 +133,7 @@ public class PantallaUsuario extends JFrame {
 		JPanel contenido = new JPanel(cardLayout);
 		contenido.setBackground(FONDO_GENERAL);
 		contenido.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-		contenido.add(crearPanelAnimales(), "ANIMALES");
+		contenido.add(crearPanelHistorialAdopciones(), "HISTORIAL");
 		contenido.add(crearPanelMisSolicitudes(), "SOLICITUDES");
 		contenido.add(crearPanelMisCitas(), "CITAS");
 
@@ -177,16 +178,16 @@ public class PantallaUsuario extends JFrame {
 		navegacion.setOpaque(false);
 		navegacion.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
 
-		BotonRedondeado btnAnimales = new BotonRedondeado("Animales en Adopción", COLOR_PRIMARIO, COLOR_PRIMARIO_HOVER, 10);
+		BotonRedondeado btnHistorial = new BotonRedondeado("Historial de Adopciones", COLOR_PRIMARIO, COLOR_PRIMARIO_HOVER, 10);
 		BotonRedondeado btnSolicitudes = new BotonRedondeado("Mis Solicitudes", SIDEBAR_FONDO, COLOR_PRIMARIO_HOVER, 10);
 		BotonRedondeado btnCitas = new BotonRedondeado("Mis Citas", SIDEBAR_FONDO, COLOR_PRIMARIO_HOVER, 10);
-		btnAnimales.setHorizontalAlignment(SwingConstants.LEFT);
+		btnHistorial.setHorizontalAlignment(SwingConstants.LEFT);
 		btnSolicitudes.setHorizontalAlignment(SwingConstants.LEFT);
 		btnCitas.setHorizontalAlignment(SwingConstants.LEFT);
-		btnAnimales.setName("ANIMALES");
+		btnHistorial.setName("HISTORIAL");
 		btnSolicitudes.setName("SOLICITUDES");
 		btnCitas.setName("CITAS");
-		navegacion.add(btnAnimales);
+		navegacion.add(btnHistorial);
 		navegacion.add(btnSolicitudes);
 		navegacion.add(btnCitas);
 		sidebar.add(navegacion, BorderLayout.CENTER);
@@ -237,36 +238,54 @@ public class PantallaUsuario extends JFrame {
 		return resultado;
 	}
 
-	private JPanel crearPanelAnimales() {
+	private List<SolicitudAdopcion> cargarHistorialAdopciones() {
+		List<SolicitudAdopcion> resultado = new ArrayList<>();
+		for (SolicitudAdopcion s : misSolicitudes) {
+			if (s.getEstado() == EstadoSolicitud.APROBADA) {
+				resultado.add(s);
+			}
+		}
+		return resultado;
+	}
+
+	private void actualizarHistorialAdopciones() {
+		historialAdopciones.clear();
+		historialAdopciones.addAll(cargarHistorialAdopciones());
+		if (modeloHistorial != null) {
+			modeloHistorial.fireTableDataChanged();
+		}
+	}
+
+	private JPanel crearPanelHistorialAdopciones() {
 		JPanel panel = new JPanel(new BorderLayout(0, 16));
 		panel.setBackground(FONDO_GENERAL);
 
-		modeloAnimales = new AnimalTableModel(listaAnimales);
-		tablaAnimales = new JTable(modeloAnimales);
-		tablaAnimales.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		tablaAnimales.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+		modeloHistorial = new HistorialAdopcionTableModel(historialAdopciones);
+		tablaHistorial = new JTable(modeloHistorial);
+		tablaHistorial.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		tablaHistorial.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
-		tablaAnimales.getColumnModel().getColumn(0).setPreferredWidth(55);
-		tablaAnimales.getColumnModel().getColumn(4).setCellRenderer(crearRendererEstadoAnimal());
-		tablaAnimales.getColumnModel().getColumn(5).setHeaderValue("Solicitar Adopción");
-		tablaAnimales.getColumnModel().getColumn(5).setMinWidth(115);
-		tablaAnimales.getColumnModel().getColumn(5).setMaxWidth(130);
-		tablaAnimales.getColumnModel().getColumn(5).setPreferredWidth(120);
-		tablaAnimales.getColumnModel().getColumn(5).setCellRenderer(
-				crearRendererBoton("Adoptar", COLOR_PRIMARIO, COLOR_PRIMARIO_HOVER));
-		estilizarTabla(tablaAnimales);
+		tablaHistorial.getColumnModel().getColumn(0).setPreferredWidth(60);
+		tablaHistorial.getColumnModel().getColumn(4).setPreferredWidth(130);
+		tablaHistorial.getColumnModel().getColumn(5).setCellRenderer(crearRendererEstadoSolicitud());
+		tablaHistorial.getColumnModel().getColumn(6).setMinWidth(105);
+		tablaHistorial.getColumnModel().getColumn(6).setMaxWidth(120);
+		tablaHistorial.getColumnModel().getColumn(6).setPreferredWidth(110);
+		tablaHistorial.getColumnModel().getColumn(6).setCellRenderer(
+				crearRendererBoton("Detalles", BOTON_DETALLES, BOTON_DETALLES_HOVER));
+		estilizarTabla(tablaHistorial);
 
-		filtroAnimales = new TableRowSorter<>(modeloAnimales);
-		tablaAnimales.setRowSorter(filtroAnimales);
+		filtroHistorial = new TableRowSorter<>(modeloHistorial);
+		tablaHistorial.setRowSorter(filtroHistorial);
 
-		tablaAnimales.addMouseListener(new MouseAdapter() {
+		tablaHistorial.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent e) {
-				int filaVista = tablaAnimales.rowAtPoint(e.getPoint());
-				int columnaClic = tablaAnimales.columnAtPoint(e.getPoint());
-				if (columnaClic == 5 && filaVista != -1) {
-					int filaModelo = tablaAnimales.convertRowIndexToModel(filaVista);
-					solicitarAdopcion(filaModelo);
+				int filaVista = tablaHistorial.rowAtPoint(e.getPoint());
+				int columnaClic = tablaHistorial.columnAtPoint(e.getPoint());
+				if (columnaClic == 6 && filaVista != -1) {
+					int filaModelo = tablaHistorial.convertRowIndexToModel(filaVista);
+					mostrarDetallesAdopcion(filaModelo);
 				}
 			}
 		});
@@ -275,61 +294,66 @@ public class PantallaUsuario extends JFrame {
 		resumen.setOpaque(false);
 		resumen.setPreferredSize(new Dimension(0, 52));
 		resumen.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
-		resumen.add(crearTarjetaKPI("DISPONIBLES", "0", new Color(0x16, 0x65, 0x34), "DISPONIBLES"));
+		resumen.add(crearTarjetaKPI("ADOPCIONES CUMPLIDAS", "0", new Color(0x16, 0x65, 0x34), "ADOPCIONES_CUMPLIDAS"));
 		resumen.add(crearTarjetaKPI("MIS SOLICITUDES", "0", TEXTO_PRINCIPAL, "TOTAL_SOLICITUDES"));
 		resumen.add(crearTarjetaKPI("PENDIENTES", "0", new Color(0x85, 0x4D, 0x0E), "SOLICITUDES_PENDIENTES"));
 		resumen.add(crearTarjetaKPI("MIS CITAS", "0", new Color(0x1D, 0x4E, 0xD8), "TOTAL_CITAS"));
 
 		JPanel barraFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
 		barraFiltros.setOpaque(false);
-		campoBusquedaAnimales = new JTextField("Buscar por nombre, raza o ID...");
-		campoBusquedaAnimales.setForeground(TEXTO_SECUNDARIO);
-		campoBusquedaAnimales.setPreferredSize(new Dimension(260, 38));
-		campoBusquedaAnimales.setFont(FUENTE_CONTENIDO);
-		campoBusquedaAnimales.setBorder(BorderFactory.createCompoundBorder(
+		campoBusquedaHistorial = new JTextField("Buscar por animal, raza o ID...");
+		campoBusquedaHistorial.setForeground(TEXTO_SECUNDARIO);
+		campoBusquedaHistorial.setPreferredSize(new Dimension(260, 38));
+		campoBusquedaHistorial.setFont(FUENTE_CONTENIDO);
+		campoBusquedaHistorial.setBorder(BorderFactory.createCompoundBorder(
 				BorderFactory.createLineBorder(BORDE_SUAVE),
 				BorderFactory.createEmptyBorder(8, 12, 8, 12)));
-		campoBusquedaAnimales.addFocusListener(new FocusAdapter() {
+		campoBusquedaHistorial.addFocusListener(new FocusAdapter() {
 			@Override
 			public void focusGained(FocusEvent e) {
-				if (campoBusquedaAnimales.getText().startsWith("Buscar por")) {
-					campoBusquedaAnimales.setText("");
+				if (campoBusquedaHistorial.getText().startsWith("Buscar por")) {
+					campoBusquedaHistorial.setText("");
 				}
-				campoBusquedaAnimales.setForeground(TEXTO_PRINCIPAL);
+				campoBusquedaHistorial.setForeground(TEXTO_PRINCIPAL);
 			}
 
 			@Override
 			public void focusLost(FocusEvent e) {
-				if (campoBusquedaAnimales.getText().trim().isEmpty()) {
-					campoBusquedaAnimales.setText("Buscar por nombre, raza o ID...");
-					campoBusquedaAnimales.setForeground(TEXTO_SECUNDARIO);
+				if (campoBusquedaHistorial.getText().trim().isEmpty()) {
+					campoBusquedaHistorial.setText("Buscar por animal, raza o ID...");
+					campoBusquedaHistorial.setForeground(TEXTO_SECUNDARIO);
 				}
 			}
 		});
-		campoBusquedaAnimales.getDocument().addDocumentListener(new DocumentListener() {
+		campoBusquedaHistorial.getDocument().addDocumentListener(new DocumentListener() {
 			@Override
 			public void insertUpdate(DocumentEvent e) {
-				aplicarFiltroAnimales();
+				aplicarFiltroHistorial();
 			}
 
 			@Override
 			public void removeUpdate(DocumentEvent e) {
-				aplicarFiltroAnimales();
+				aplicarFiltroHistorial();
 			}
 
 			@Override
 			public void changedUpdate(DocumentEvent e) {
-				aplicarFiltroAnimales();
+				aplicarFiltroHistorial();
 			}
 		});
 
-		filtroEstadoAnimales = new JComboBox<>(new String[] { "Todos", "DISPONIBLE", "EN_ACOGIDA", "ADOPTADO" });
-		filtroEstadoAnimales.setPreferredSize(new Dimension(155, 38));
-		filtroEstadoAnimales.setFont(FUENTE_CONTENIDO);
-		filtroEstadoAnimales.addActionListener(e -> aplicarFiltroAnimales());
+		List<String> especies = new ArrayList<>();
+		especies.add("Todas las especies");
+		for (Especie esp : Especie.values()) {
+			especies.add(esp.name());
+		}
+		filtroEspecieHistorial = new JComboBox<>(especies.toArray(new String[0]));
+		filtroEspecieHistorial.setPreferredSize(new Dimension(170, 38));
+		filtroEspecieHistorial.setFont(FUENTE_CONTENIDO);
+		filtroEspecieHistorial.addActionListener(e -> aplicarFiltroHistorial());
 
-		barraFiltros.add(campoBusquedaAnimales);
-		barraFiltros.add(filtroEstadoAnimales);
+		barraFiltros.add(campoBusquedaHistorial);
+		barraFiltros.add(filtroEspecieHistorial);
 
 		JPanel superior = new JPanel(new BorderLayout(0, 10));
 		superior.setOpaque(false);
@@ -337,7 +361,7 @@ public class PantallaUsuario extends JFrame {
 		superior.add(barraFiltros, BorderLayout.SOUTH);
 
 		panel.add(superior, BorderLayout.NORTH);
-		panel.add(crearScrollTabla(tablaAnimales), BorderLayout.CENTER);
+		panel.add(crearScrollTabla(tablaHistorial), BorderLayout.CENTER);
 		return panel;
 	}
 
@@ -357,20 +381,14 @@ public class PantallaUsuario extends JFrame {
 	}
 
 	private void actualizarResumenKPIs() {
-		int disponibles = 0;
-		for (Animal animal : listaAnimales) {
-			if (animal.getEstado() == EstadoAnimal.DISPONIBLE) {
-				disponibles++;
-			}
-		}
 		int pendientes = 0;
 		for (SolicitudAdopcion s : misSolicitudes) {
 			if (s.getEstado() == EstadoSolicitud.PENDIENTE) {
 				pendientes++;
 			}
 		}
-		if (etiquetasKPI.containsKey("DISPONIBLES")) {
-			etiquetasKPI.get("DISPONIBLES").setText(String.valueOf(disponibles));
+		if (etiquetasKPI.containsKey("ADOPCIONES_CUMPLIDAS")) {
+			etiquetasKPI.get("ADOPCIONES_CUMPLIDAS").setText(String.valueOf(historialAdopciones.size()));
 		}
 		if (etiquetasKPI.containsKey("TOTAL_SOLICITUDES")) {
 			etiquetasKPI.get("TOTAL_SOLICITUDES").setText(String.valueOf(misSolicitudes.size()));
@@ -383,27 +401,28 @@ public class PantallaUsuario extends JFrame {
 		}
 	}
 
-	private void aplicarFiltroAnimales() {
-		if (filtroAnimales == null || campoBusquedaAnimales == null || filtroEstadoAnimales == null) {
+	private void aplicarFiltroHistorial() {
+		if (filtroHistorial == null || campoBusquedaHistorial == null || filtroEspecieHistorial == null) {
 			return;
 		}
-		String texto = campoBusquedaAnimales.getText().trim();
+		String texto = campoBusquedaHistorial.getText().trim();
 		if (texto.startsWith("Buscar por")) {
 			texto = "";
 		}
-		String estado = (String) filtroEstadoAnimales.getSelectedItem();
+		String especie = (String) filtroEspecieHistorial.getSelectedItem();
 		String textoFinal = texto.toLowerCase(Locale.ROOT);
-		filtroAnimales.setRowFilter(new RowFilter<AnimalTableModel, Integer>() {
+		filtroHistorial.setRowFilter(new RowFilter<HistorialAdopcionTableModel, Integer>() {
 			@Override
-			public boolean include(Entry<? extends AnimalTableModel, ? extends Integer> entry) {
-				Object estadoValor = entry.getValue(4);
-				if (!"Todos".equals(estado) && (estadoValor == null || !estadoValor.toString().equals(estado))) {
+			public boolean include(Entry<? extends HistorialAdopcionTableModel, ? extends Integer> entry) {
+				Object especieValor = entry.getValue(2);
+				if (!"Todas las especies".equals(especie)
+						&& (especieValor == null || !especieValor.toString().equals(especie))) {
 					return false;
 				}
 				if (textoFinal.isEmpty()) {
 					return true;
 				}
-				for (int columna = 0; columna <= 3; columna++) {
+				for (int columna = 0; columna <= 4; columna++) {
 					Object valor = entry.getValue(columna);
 					if (valor != null && valor.toString().toLowerCase(Locale.ROOT).contains(textoFinal)) {
 						return true;
@@ -414,58 +433,29 @@ public class PantallaUsuario extends JFrame {
 		});
 	}
 
-	// Siguiente código libre tipo S1, S2... revisando todas las solicitudes en BBDD
-	private String siguienteIdSolicitud() {
-		int max = 0;
-		for (SolicitudAdopcion s : gestorBD.getSolicitudes()) {
-			try {
-				max = Math.max(max, Integer.parseInt(s.getId().substring(1)));
-			} catch (NumberFormatException e) {
-				// si el código no tiene el formato esperado, se ignora
-			}
+	private void mostrarDetallesAdopcion(int fila) {
+		SolicitudAdopcion adopcion = historialAdopciones.get(fila);
+		Animal animal = adopcion.getAnimal();
+		String fecha = (adopcion.getFechaSolicitud() != null)
+				? adopcion.getFechaSolicitud().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+				: "Sin fecha";
+		String mensaje;
+		if (animal != null) {
+			mensaje = "ID de Solicitud: " + adopcion.getId()
+					+ "\nAnimal adoptado: " + animal.getNombre() + " (" + animal.getId() + ")"
+					+ "\nEspecie: " + animal.getEspecie()
+					+ "\nRaza: " + animal.getRaza()
+					+ "\nFecha de nacimiento: " + animal.getFechaNacimiento()
+					+ "\nVacunado: " + (animal.isVacunado() ? "Sí" : "No")
+					+ "\nEsterilizado: " + (animal.isEsterilizado() ? "Sí" : "No")
+					+ "\nFecha de adopción: " + fecha
+					+ "\nEstado: " + adopcion.getEstado();
+		} else {
+			mensaje = "ID de Solicitud: " + adopcion.getId()
+					+ "\nFecha de adopción: " + fecha
+					+ "\nEstado: " + adopcion.getEstado();
 		}
-		return "S" + (max + 1);
-	}
-
-	private void solicitarAdopcion(int fila) {
-		Animal seleccionado = listaAnimales.get(fila);
-		if (seleccionado.getEstado() != EstadoAnimal.DISPONIBLE) {
-			JOptionPane.showMessageDialog(this,
-					"Lo sentimos, " + seleccionado.getNombre() + " no está disponible actualmente.",
-					"No disponible", JOptionPane.ERROR_MESSAGE);
-			return;
-		}
-		for (SolicitudAdopcion s : misSolicitudes) {
-			if (s.getAnimal() != null && s.getAnimal().getId().equals(seleccionado.getId())
-					&& s.getEstado() == EstadoSolicitud.PENDIENTE) {
-				JOptionPane.showMessageDialog(this,
-						"Ya tienes una solicitud pendiente para " + seleccionado.getNombre() + ".",
-						"Solicitud repetida", JOptionPane.WARNING_MESSAGE);
-				return;
-			}
-		}
-		int pregunta = JOptionPane.showConfirmDialog(this,
-				"¿Deseas enviar una solicitud de adopción para " + seleccionado.getNombre() + "?",
-				"Confirmar solicitud", JOptionPane.YES_NO_OPTION);
-		if (pregunta == JOptionPane.YES_OPTION) {
-			SolicitudAdopcion nuevaSolicitud = new SolicitudAdopcion(
-					siguienteIdSolicitud(),
-					seleccionado,
-					usuarioActual,
-					LocalDateTime.now(),
-					EstadoSolicitud.PENDIENTE
-			);
-			if (gestorBD.insertarSolicitud(nuevaSolicitud)) {
-				misSolicitudes.add(nuevaSolicitud);
-				modeloSolicitudes.fireTableDataChanged();
-				actualizarResumenKPIs();
-				JOptionPane.showMessageDialog(this, "Solicitud enviada. Se revisará pronto.",
-						"Éxito", JOptionPane.INFORMATION_MESSAGE);
-			} else {
-				JOptionPane.showMessageDialog(this, "Error al guardar la solicitud en la base de datos.",
-						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
-			}
-		}
+		JOptionPane.showMessageDialog(this, mensaje, "Detalles de la Adopción", JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	private JPanel crearPanelMisSolicitudes() {
@@ -510,6 +500,7 @@ public class PantallaUsuario extends JFrame {
 			if (gestorBD.borrarSolicitud(seleccionada.getId())) {
 				misSolicitudes.remove(fila);
 				modeloSolicitudes.fireTableDataChanged();
+				actualizarHistorialAdopciones();
 				actualizarResumenKPIs();
 			} else {
 				JOptionPane.showMessageDialog(this, "Error al eliminar la solicitud de la base de datos.",
@@ -692,36 +683,56 @@ public class PantallaUsuario extends JFrame {
 		};
 	}
 
-	private DefaultTableCellRenderer crearRendererEstadoAnimal() {
-		return new DefaultTableCellRenderer() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-					boolean hasFocus, int row, int column) {
-				JLabel etiqueta = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-				etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
-				etiqueta.setFont(FUENTE_BOTON);
-				String estadoTexto = value == null ? "" : value.toString().replace('_', ' ').toUpperCase();
-				etiqueta.setText(estadoTexto);
-				if (value == EstadoAnimal.DISPONIBLE) {
-					etiqueta.setBackground(new Color(0xDC, 0xFC, 0xE7));
-					etiqueta.setForeground(new Color(0x16, 0x65, 0x34));
-				} else if (value == EstadoAnimal.EN_ACOGIDA) {
-					etiqueta.setBackground(new Color(0xFE, 0xF9, 0xC3));
-					etiqueta.setForeground(new Color(0x85, 0x4D, 0x0E));
-				} else if (value == EstadoAnimal.ADOPTADO) {
-					etiqueta.setBackground(new Color(0xFE, 0xE2, 0xE2));
-					etiqueta.setForeground(new Color(0x99, 0x1B, 0x1B));
-				} else {
-					etiqueta.setBackground(FONDO_TARJETA);
-					etiqueta.setForeground(TEXTO_SECUNDARIO);
-				}
-				etiqueta.setOpaque(true);
-				etiqueta.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-				return etiqueta;
-			}
+	private static class HistorialAdopcionTableModel extends AbstractTableModel {
+		private static final long serialVersionUID = 1L;
+		private static final String[] COLUMNAS = {
+				"ID", "Animal", "Especie", "Raza", "Fecha de Adopción", "Estado", "Detalles"
 		};
+		private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+		private final List<SolicitudAdopcion> adopciones;
+
+		HistorialAdopcionTableModel(List<SolicitudAdopcion> adopciones) {
+			this.adopciones = adopciones;
+		}
+
+		@Override
+		public int getRowCount() {
+			return adopciones.size();
+		}
+
+		@Override
+		public int getColumnCount() {
+			return COLUMNAS.length;
+		}
+
+		@Override
+		public String getColumnName(int column) {
+			return COLUMNAS[column];
+		}
+
+		@Override
+		public Object getValueAt(int rowIndex, int columnIndex) {
+			SolicitudAdopcion s = adopciones.get(rowIndex);
+			Animal a = s.getAnimal();
+			switch (columnIndex) {
+			case 0:
+				return s.getId();
+			case 1:
+				return (a != null) ? a.getNombre() : "Sin asignar";
+			case 2:
+				return (a != null && a.getEspecie() != null) ? a.getEspecie() : "Sin asignar";
+			case 3:
+				return (a != null) ? a.getRaza() : "Sin asignar";
+			case 4:
+				return (s.getFechaSolicitud() != null) ? s.getFechaSolicitud().format(formatoFecha) : "Sin fecha";
+			case 5:
+				return s.getEstado();
+			case 6:
+				return "";
+			default:
+				return null;
+			}
+		}
 	}
 
 	private DefaultTableCellRenderer crearRendererEstadoSolicitud() {
