@@ -7,15 +7,21 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Window;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 import es.deusto.ingenieria.g23.domain.Usuario;
 import es.deusto.ingenieria.g23.jbdc.GestorBD;
@@ -33,12 +39,14 @@ public class DialogoRegistro extends JDialog {
 	private JTextField txtEmail;
 	private JTextField txtTelefono;
 	private JPasswordField txtPassword;
+	private File fotoPerfilSeleccionada;
+	private JLabel lblFotoSeleccionada;
 
 	public DialogoRegistro(Window padre, GestorBD gestorBD) {
 		super(padre, "Registro de nuevo usuario", ModalityType.APPLICATION_MODAL);
 		this.gestorBD = (gestorBD != null) ? gestorBD : new GestorBD();
 
-		setSize(420, 420);
+		setSize(450, 470);
 		setResizable(false);
 		setLocationRelativeTo(padre);
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -74,6 +82,23 @@ public class DialogoRegistro extends JDialog {
 		panelCampos.add(txtTelefono);
 		panelCampos.add(crearEtiqueta("Contraseña:"));
 		panelCampos.add(txtPassword);
+
+		JPanel panelFoto = new JPanel(new BorderLayout(6, 0));
+		panelFoto.setBackground(Color.WHITE);
+		JButton btnFoto = new JButton("Seleccionar...");
+		btnFoto.setFont(new Font("SansSerif", Font.PLAIN, 12));
+		btnFoto.setBackground(Color.WHITE);
+		btnFoto.setFocusPainted(false);
+		btnFoto.setCursor(new Cursor(Cursor.HAND_CURSOR));
+		lblFotoSeleccionada = new JLabel("Sin foto");
+		lblFotoSeleccionada.setFont(new Font("SansSerif", Font.ITALIC, 12));
+		lblFotoSeleccionada.setForeground(Color.GRAY);
+		btnFoto.addActionListener(e -> seleccionarFotoPerfil());
+		panelFoto.add(btnFoto, BorderLayout.WEST);
+		panelFoto.add(lblFotoSeleccionada, BorderLayout.CENTER);
+
+		panelCampos.add(crearEtiqueta("Foto de perfil (opcional):"));
+		panelCampos.add(panelFoto);
 
 		contenedor.add(panelCampos, BorderLayout.CENTER);
 
@@ -158,6 +183,9 @@ public class DialogoRegistro extends JDialog {
 
 		Usuario nuevoUsuario = new Usuario(dni, nombre, apellidos, email, telefono);
 		if (gestorBD.registrarUsuario(nuevoUsuario, password)) {
+			if (fotoPerfilSeleccionada != null && fotoPerfilSeleccionada.exists()) {
+				guardarFotoPerfil(fotoPerfilSeleccionada, dni);
+			}
 			this.usuarioRegistrado = nuevoUsuario;
 			PantallaCatalogo.setUsuarioActual(nuevoUsuario);
 			JOptionPane.showMessageDialog(this,
@@ -168,6 +196,38 @@ public class DialogoRegistro extends JDialog {
 			JOptionPane.showMessageDialog(this,
 					"No se pudo completar el registro en la base de datos.",
 					"Error de BBDD", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private void seleccionarFotoPerfil() {
+		JFileChooser selector = new JFileChooser();
+		selector.setDialogTitle("Seleccionar foto de perfil");
+		selector.setFileFilter(new FileNameExtensionFilter(
+				"Imágenes (*.jpg, *.jpeg, *.png, *.gif)", "jpg", "jpeg", "png", "gif"));
+		if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+			fotoPerfilSeleccionada = selector.getSelectedFile();
+			lblFotoSeleccionada.setText(fotoPerfilSeleccionada.getName());
+			lblFotoSeleccionada.setForeground(Color.DARK_GRAY);
+		}
+	}
+
+	private void guardarFotoPerfil(File origen, String dni) {
+		String nombreOrig = origen.getName();
+		int punto = nombreOrig.lastIndexOf('.');
+		String ext = (punto >= 0) ? nombreOrig.substring(punto).toLowerCase() : ".png";
+
+		File carpeta = new File("resources/images/perfiles");
+		if (!carpeta.exists()) {
+			carpeta.mkdirs();
+		}
+
+		File destino = new File(carpeta, dni + ext);
+		try {
+			Files.copy(origen.toPath(), destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException ex) {
+			JOptionPane.showMessageDialog(this,
+					"La cuenta se creó, pero no se pudo guardar la foto de perfil: " + ex.getMessage(),
+					"Aviso", JOptionPane.WARNING_MESSAGE);
 		}
 	}
 

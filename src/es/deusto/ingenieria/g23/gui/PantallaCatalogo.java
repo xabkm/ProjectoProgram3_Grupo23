@@ -99,7 +99,7 @@ public class PantallaCatalogo extends JFrame {
 		ImageIcon imUsuario = new ImageIcon(usuarioEsc);
 
 		//IAG (herramienta: GitHub Copilot)
-		btnPerfil = new JButton("Cuenta", imUsuario);
+		btnPerfil = new JButton("Iniciar Sesión", imUsuario);
 		btnPerfil.setFont(new Font("SansSerif", Font.BOLD, 13));
 		btnPerfil.setForeground(Color.ORANGE.darker());
 		btnPerfil.setOpaque(true);
@@ -249,6 +249,12 @@ public class PantallaCatalogo extends JFrame {
 				mostrarAnimales();
 			}
 
+			public static void refrescarCatalogoSiAbierto() {
+				if (instanciaActual != null) {
+					instanciaActual.recargarAnimales();
+				}
+			}
+
 			//IAG (herramienta: GitHub Copilot)
 			public static Persona getUsuarioActual() {
 				return usuarioActual;
@@ -268,55 +274,64 @@ public class PantallaCatalogo extends JFrame {
 					return;
 				}
 				if (usuarioActual == null) {
-					btnPerfil.setText("Cuenta");
+					btnPerfil.setText("Iniciar Sesión");
+					btnPerfil.setIcon(cargarIconoPerfil(null));
 				} else {
 					btnPerfil.setText(usuarioActual.getNombre());
+					btnPerfil.setIcon(cargarIconoPerfil(usuarioActual));
 				}
 				btnPerfil.revalidate();
 				btnPerfil.repaint();
 			}
 
+			private ImageIcon cargarIconoPerfil(Persona usuario) {
+				String ruta = "resources/images/usuario.jpg";
+				if (usuario != null && usuario.getDni() != null) {
+					String dni = usuario.getDni().trim().toUpperCase();
+					String[] extensiones = { ".png", ".jpg", ".jpeg", ".gif" };
+					for (String ext : extensiones) {
+						java.io.File foto = new java.io.File("resources/images/perfiles", dni + ext);
+						if (foto.exists()) {
+							ruta = foto.getPath();
+							break;
+						}
+					}
+				}
+				ImageIcon iconoOriginal = new ImageIcon(ruta);
+				Image imagenEscalada = iconoOriginal.getImage().getScaledInstance(30, 30, Image.SCALE_SMOOTH);
+				return new ImageIcon(imagenEscalada);
+			}
+
 			//IAG (herramienta: GitHub Copilot)
 			private void mostrarMenuCuenta() {
+				if (usuarioActual == null) {
+					DialogoLogin dialogoLogin = new DialogoLogin(this, gestorBD);
+					dialogoLogin.setVisible(true);
+					return;
+				}
+
 				JPopupMenu menuCuenta = new JPopupMenu();
 
-				if (usuarioActual == null) {
-					JMenuItem itemLogin = new JMenuItem("Iniciar sesión");
-					itemLogin.addActionListener(e -> {
-						DialogoLogin dialogoLogin = new DialogoLogin(this, gestorBD);
-						dialogoLogin.setVisible(true);
-					});
-
-					JMenuItem itemRegistro = new JMenuItem("Registrarse");
-					itemRegistro.addActionListener(e -> {
-						DialogoRegistro dialogoRegistro = new DialogoRegistro(this, gestorBD);
-						dialogoRegistro.setVisible(true);
-					});
-
-					menuCuenta.add(itemLogin);
-					menuCuenta.add(itemRegistro);
-				} else {
-					if (usuarioActual instanceof Administrador) {
-						JMenuItem itemAdmin = new JMenuItem("Panel de Administración");
-						itemAdmin.addActionListener(e -> new PantallaAdministracion(usuarioActual).setVisible(true));
-						menuCuenta.add(itemAdmin);
-					} else if (usuarioActual instanceof Usuario) {
-						JMenuItem itemPerfil = new JMenuItem("Mi Perfil");
-						itemPerfil.addActionListener(e -> new PantallaUsuario(usuarioActual).setVisible(true));
-						menuCuenta.add(itemPerfil);
-					}
-
-					menuCuenta.addSeparator();
-
-					JMenuItem itemCerrarSesion = new JMenuItem("Cerrar sesión");
-					itemCerrarSesion.addActionListener(e -> {
-						setUsuarioActual(null);
-						JOptionPane.showMessageDialog(this,
-								"Has cerrado sesión correctamente.",
-								"Sesión cerrada", JOptionPane.INFORMATION_MESSAGE);
-					});
-					menuCuenta.add(itemCerrarSesion);
+				if (usuarioActual instanceof Administrador) {
+					JMenuItem itemAdmin = new JMenuItem("Panel de Administración");
+					itemAdmin.addActionListener(e -> new PantallaAdministracion(usuarioActual).setVisible(true));
+					menuCuenta.add(itemAdmin);
+				} else if (usuarioActual instanceof Usuario) {
+					JMenuItem itemPerfil = new JMenuItem("Mi Perfil");
+					itemPerfil.addActionListener(e -> new PantallaUsuario(usuarioActual).setVisible(true));
+					menuCuenta.add(itemPerfil);
 				}
+
+				menuCuenta.addSeparator();
+
+				JMenuItem itemCerrarSesion = new JMenuItem("Cerrar sesión");
+				itemCerrarSesion.addActionListener(e -> {
+					setUsuarioActual(null);
+					JOptionPane.showMessageDialog(this,
+							"Has cerrado sesión correctamente.",
+							"Sesión cerrada", JOptionPane.INFORMATION_MESSAGE);
+				});
+				menuCuenta.add(itemCerrarSesion);
 
 				menuCuenta.show(btnPerfil, 0, btnPerfil.getHeight());
 			}

@@ -403,6 +403,7 @@ public class PantallaAdministracion extends JFrame {
 				listaAnimales.add(nuevo);
 				modeloAnimales.fireTableDataChanged();
 				actualizarResumenKPIs();
+				PantallaCatalogo.refrescarCatalogoSiAbierto();
 			} else {
 				JOptionPane.showMessageDialog(this, "Error al guardar el animal en la base de datos.",
 						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
@@ -472,6 +473,7 @@ public class PantallaAdministracion extends JFrame {
 			if (gestorBD.modificarAnimal(seleccionado, null)) {
 				modeloAnimales.fireTableDataChanged();
 				actualizarResumenKPIs();
+				PantallaCatalogo.refrescarCatalogoSiAbierto();
 			} else {
 				JOptionPane.showMessageDialog(this, "Error al actualizar el animal en la base de datos.",
 						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
@@ -495,6 +497,7 @@ public class PantallaAdministracion extends JFrame {
 				listaAnimales.remove(fila);
 				modeloAnimales.fireTableDataChanged();
 				actualizarResumenKPIs();
+				PantallaCatalogo.refrescarCatalogoSiAbierto();
 
 				// Refrescamos solicitudes y citas por si había registros en cascada de este animal
 				listaSolicitudes.clear();

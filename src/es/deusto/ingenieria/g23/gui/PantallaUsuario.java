@@ -1,5 +1,6 @@
 package es.deusto.ingenieria.g23.gui;
 
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -20,6 +21,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.io.File;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,12 +30,15 @@ import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -192,12 +197,130 @@ public class PantallaUsuario extends JFrame {
 		navegacion.add(btnCitas);
 		sidebar.add(navegacion, BorderLayout.CENTER);
 
+		JPanel pieSidebar = new JPanel(new BorderLayout(8, 0));
+		pieSidebar.setOpaque(false);
+		pieSidebar.setBorder(BorderFactory.createEmptyBorder(14, 8, 4, 4));
+
 		JLabel usuario = new JLabel("Hola, " + usuarioActual.getNombre());
 		usuario.setForeground(new Color(0xB7, 0xE4, 0xC7));
 		usuario.setFont(FUENTE_CONTENIDO);
-		usuario.setBorder(BorderFactory.createEmptyBorder(14, 8, 4, 8));
-		sidebar.add(usuario, BorderLayout.SOUTH);
+
+		JButton btnConfiguracion = new JButton(crearIconoEngranaje(new Color(0xB7, 0xE4, 0xC7)));
+		btnConfiguracion.setToolTipText("Configuración");
+		btnConfiguracion.setOpaque(false);
+		btnConfiguracion.setContentAreaFilled(false);
+		btnConfiguracion.setBorderPainted(false);
+		btnConfiguracion.setFocusPainted(false);
+		btnConfiguracion.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		btnConfiguracion.setPreferredSize(new Dimension(30, 30));
+		btnConfiguracion.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				btnConfiguracion.setIcon(crearIconoEngranaje(Color.WHITE));
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				btnConfiguracion.setIcon(crearIconoEngranaje(new Color(0xB7, 0xE4, 0xC7)));
+			}
+		});
+		btnConfiguracion.addActionListener(e -> mostrarMenuConfiguracion(btnConfiguracion));
+
+		pieSidebar.add(usuario, BorderLayout.CENTER);
+		pieSidebar.add(btnConfiguracion, BorderLayout.EAST);
+		sidebar.add(pieSidebar, BorderLayout.SOUTH);
 		return sidebar;
+	}
+
+	private void mostrarMenuConfiguracion(Component origen) {
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem itemEliminar = new JMenuItem("Eliminar Cuenta");
+		itemEliminar.setFont(FUENTE_CONTENIDO);
+		itemEliminar.setForeground(BOTON_ELIMINAR);
+		itemEliminar.addActionListener(e -> eliminarCuentaActual());
+		menu.add(itemEliminar);
+		menu.show(origen, 0, -menu.getPreferredSize().height);
+	}
+
+	private void eliminarCuentaActual() {
+		int confirmacion = JOptionPane.showConfirmDialog(
+				this,
+				"¿Seguro que deseas eliminar tu cuenta?\nSe borrarán tus datos, solicitudes y citas de forma permanente.",
+				"Eliminar Cuenta",
+				JOptionPane.YES_NO_OPTION,
+				JOptionPane.WARNING_MESSAGE
+		);
+		if (confirmacion != JOptionPane.YES_OPTION) {
+			return;
+		}
+
+		if (gestorBD.eliminarPersona(usuarioActual.getDni())) {
+			eliminarFotoPerfil(usuarioActual.getDni());
+			PantallaCatalogo.setUsuarioActual(null);
+			JOptionPane.showMessageDialog(
+					this,
+					"Tu cuenta ha sido eliminada correctamente.",
+					"Cuenta eliminada",
+					JOptionPane.INFORMATION_MESSAGE
+			);
+			dispose();
+		} else {
+			JOptionPane.showMessageDialog(
+					this,
+					"No se pudo eliminar la cuenta en la base de datos.",
+					"Error de BBDD",
+					JOptionPane.ERROR_MESSAGE
+			);
+		}
+	}
+
+	private void eliminarFotoPerfil(String dni) {
+		if (dni == null) {
+			return;
+		}
+		String dniLimpio = dni.trim().toUpperCase();
+		String[] extensiones = { ".png", ".jpg", ".jpeg", ".gif" };
+		for (String ext : extensiones) {
+			File foto = new File("resources/images/perfiles", dniLimpio + ext);
+			if (foto.exists()) {
+				foto.delete();
+			}
+		}
+	}
+
+	private Icon crearIconoEngranaje(Color color) {
+		return new Icon() {
+			@Override
+			public void paintIcon(Component c, Graphics g, int x, int y) {
+				Graphics2D g2 = (Graphics2D) g.create();
+				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				g2.setColor(color);
+				int cx = x + getIconWidth() / 2;
+				int cy = y + getIconHeight() / 2;
+				g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				for (int i = 0; i < 8; i++) {
+					double angulo = Math.toRadians(i * 45);
+					int x1 = cx + (int) Math.round(Math.cos(angulo) * 5.5);
+					int y1 = cy + (int) Math.round(Math.sin(angulo) * 5.5);
+					int x2 = cx + (int) Math.round(Math.cos(angulo) * 8.0);
+					int y2 = cy + (int) Math.round(Math.sin(angulo) * 8.0);
+					g2.drawLine(x1, y1, x2, y2);
+				}
+				g2.setStroke(new BasicStroke(2.0f));
+				g2.drawOval(cx - 5, cy - 5, 10, 10);
+				g2.dispose();
+			}
+
+			@Override
+			public int getIconWidth() {
+				return 18;
+			}
+
+			@Override
+			public int getIconHeight() {
+				return 18;
+			}
+		};
 	}
 
 	private void activarNavegacion(List<BotonRedondeado> botones, CardLayout cardLayout, JPanel contenido) {
