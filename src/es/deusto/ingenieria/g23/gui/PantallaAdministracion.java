@@ -140,6 +140,7 @@ public class PantallaAdministracion extends JFrame {
 		contenido.add(crearPanelAnimalesDashboard(), "ANIMALES");
 		contenido.add(crearPanelAdopciones(), "SOLICITUDES");
 		contenido.add(crearPanelAgenda(), "CITAS");
+		contenido.add(new PanelInventario(), "INVENTARIO");
 
 		java.util.List<BotonRedondeado> botonesNav = new java.util.ArrayList<>();
 		for (Component c : sidebar.getComponents()) {
@@ -180,22 +181,26 @@ public class PantallaAdministracion extends JFrame {
 		sidebar.add(encabezado, BorderLayout.NORTH);
 
 		JPanel navegacion = new JPanel();
-		navegacion.setLayout(new GridLayout(3, 1, 0, 8));
+		navegacion.setLayout(new GridLayout(4, 1, 0, 8));
 		navegacion.setOpaque(false);
 		navegacion.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
 
 		BotonRedondeado btnAnimales = new BotonRedondeado("Gestión de Animales", new Color(0x2D, 0x6A, 0x4F), new Color(0x40, 0x91, 0x6C), 10);
 		BotonRedondeado btnSolicitudes = new BotonRedondeado("Solicitudes de Adopción", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		BotonRedondeado btnCitas = new BotonRedondeado("Agenda de Citas", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
+		BotonRedondeado btnInventario = new BotonRedondeado("Inventario", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		btnAnimales.setHorizontalAlignment(SwingConstants.LEFT);
 		btnSolicitudes.setHorizontalAlignment(SwingConstants.LEFT);
 		btnCitas.setHorizontalAlignment(SwingConstants.LEFT);
+		btnInventario.setHorizontalAlignment(SwingConstants.LEFT);
 		btnAnimales.setName("ANIMALES");
 		btnSolicitudes.setName("SOLICITUDES");
 		btnCitas.setName("CITAS");
+		btnInventario.setName("INVENTARIO");
 		navegacion.add(btnAnimales);
 		navegacion.add(btnSolicitudes);
 		navegacion.add(btnCitas);
+		navegacion.add(btnInventario);
 		sidebar.add(navegacion, BorderLayout.CENTER);
 
 		JLabel usuario = new JLabel("Usuario: " + adminActual.getNombre());
