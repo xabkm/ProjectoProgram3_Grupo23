@@ -712,8 +712,6 @@ public class GestorBD {
         mocks.add(new Animal("A006", "Anubis", Especie.GATO, "Sphynx", LocalDate.of(2018, 9, 8), EstadoAnimal.DISPONIBLE, "Es un gato muy cariñoso. Además no suelta pelos", true, true, null));
         mocks.add(new Animal("A007", "Tito", Especie.LORO, "Cacatúa", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Es un loro muy inteligente y expresivo", false, false, null));
         mocks.add(new Animal("A008", "Calamardo", Especie.OTRO, "Calamar", LocalDate.of(2010, 6, 21), EstadoAnimal.DISPONIBLE, "Toca el clarinete", false, false, null));
-        mocks.add(new Animal("A009", "Paco", Especie.PERRO, "Mestizo", LocalDate.of(2020, 1, 10), EstadoAnimal.DISPONIBLE, "Es un perro muy activo y juguetón", true, true, null));
-        mocks.add(new Animal("A010", "Mimi", Especie.GATO, "Persa", LocalDate.of(2021, 3, 5), EstadoAnimal.DISPONIBLE, "Es una gata muy tranquila y cariñosa", false, true, null));
         
         
         return mocks;
