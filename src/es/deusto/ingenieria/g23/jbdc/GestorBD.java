@@ -123,6 +123,16 @@ public class GestorBD {
     			+ "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
     			+ "FOREIGN KEY(DNI_PERSONA) REFERENCES PERSONA(DNI) ON DELETE CASCADE)";
     	
+    	String sqlProducto = "CREATE TABLE IF NOT EXISTS PRODUCTO ("
+				+ "ID_INVENTARIO TEXT PRIMARY KEY NOT NULL UNIQUE, "
+				+ "NOMBRE TEXT NOT NULL UNIQUE, "
+				+ "CATEGORIA TEXT NOT NULL, "
+				+ "UNIDAD TEXT NOT NULL,"
+				+ "STOCK_ACTUAL INTEGER NOT NULL,"
+				+ "STOCK_MIN INTEGER NOT NULL,"
+				+ "STOCK_MAX INTEGER NOT NULL,"
+				+ "PRECIO UNITARIO REAL NOT NULL)";
+    	
     	try (Connection con = conectar(); Statement stmt = con.createStatement()) {
             stmt.execute(sqlPersona);
             stmt.execute(sqlAnimal);
