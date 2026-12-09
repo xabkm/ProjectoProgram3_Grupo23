@@ -336,6 +336,7 @@ public class PantallaAdministracion extends JFrame {
 		JTextField txtNombre = new JTextField();
 		JComboBox<Especie> comboEspecie = new JComboBox<>(Especie.values());
 		JTextField txtRaza = new JTextField();
+		JTextField txtFechaNac = new JTextField(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
 		JComboBox<EstadoAnimal> comboEstado = new JComboBox<>(EstadoAnimal.values());
 
 		JTextArea txtDescripcion = new JTextArea(3, 20);
@@ -366,6 +367,7 @@ public class PantallaAdministracion extends JFrame {
 				new JLabel("Nombre:"), txtNombre,
 				new JLabel("Especie:"), comboEspecie,
 				new JLabel("Raza:"), txtRaza,
+				new JLabel("Fecha de nacimiento (dd/MM/yyyy):"), crearPanelFechaNacimiento(txtFechaNac),
 				new JLabel("Estado:"), comboEstado,
 				new JLabel("Descripción:"), scrollDescripcion,
 				new JLabel("Foto principal:"), panelFoto
@@ -380,6 +382,11 @@ public class PantallaAdministracion extends JFrame {
 				return;
 			}
 
+			LocalDate fechaNac = parsearFechaNacimiento(txtFechaNac.getText());
+			if (fechaNac == null) {
+				return;
+			}
+
 			String idFinal = Animal.generarSiguienteId(listaAnimales);
 			Especie especieSeleccionada = (Especie) comboEspecie.getSelectedItem();
 			EstadoAnimal estadoSeleccionado = (EstadoAnimal) comboEstado.getSelectedItem();
@@ -389,7 +396,7 @@ public class PantallaAdministracion extends JFrame {
 					txtNombre.getText().trim(),
 					especieSeleccionada,
 					txtRaza.getText().trim(),
-					LocalDate.now(),
+					fechaNac,
 					estadoSeleccionado
 			);
 
@@ -456,6 +463,192 @@ public class PantallaAdministracion extends JFrame {
 		}
 	}
 
+	private JPanel crearPanelFechaNacimiento(JTextField txtFechaNac) {
+		JPanel panelFecha = new JPanel(new BorderLayout(5, 0));
+		JButton btnCalendario = new JButton("Calendario");
+		btnCalendario.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		btnCalendario.addActionListener(e -> mostrarSelectorFecha(btnCalendario, txtFechaNac));
+		panelFecha.add(txtFechaNac, BorderLayout.CENTER);
+		panelFecha.add(btnCalendario, BorderLayout.EAST);
+		return panelFecha;
+	}
+
+	private void mostrarSelectorFecha(Component origen, JTextField txtFechaNac) {
+		LocalDate hoy = LocalDate.now();
+		LocalDate inicial = hoy;
+		String textoActual = txtFechaNac.getText().trim();
+		for (DateTimeFormatter fmt : new DateTimeFormatter[] {
+				DateTimeFormatter.ofPattern("dd/MM/yyyy"), DateTimeFormatter.ISO_LOCAL_DATE }) {
+			try {
+				LocalDate parsed = LocalDate.parse(textoActual, fmt);
+				if (!parsed.isAfter(hoy)) {
+					inicial = parsed;
+				}
+				break;
+			} catch (java.time.format.DateTimeParseException ignored) {
+			}
+		}
+
+		java.awt.Window ventanaPadre = javax.swing.SwingUtilities.getWindowAncestor(origen);
+		JDialog dialogo = new JDialog(ventanaPadre, "Seleccionar fecha", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+		dialogo.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+		dialogo.setResizable(false);
+
+		JPanel contenedor = new JPanel(new BorderLayout(0, 10));
+		contenedor.setBackground(DIALOGO_FONDO);
+		contenedor.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+
+		String[] meses = {
+				"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+				"Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+		};
+		JComboBox<String> comboMes = new JComboBox<>(meses);
+		comboMes.setFont(FUENTE_CONTENIDO);
+		comboMes.setSelectedIndex(inicial.getMonthValue() - 1);
+
+		Integer[] anios = new Integer[41];
+		for (int i = 0; i < anios.length; i++) {
+			anios[i] = hoy.getYear() - i;
+		}
+		JComboBox<Integer> comboAnio = new JComboBox<>(anios);
+		comboAnio.setFont(FUENTE_CONTENIDO);
+		comboAnio.setSelectedItem(inicial.getYear());
+
+		JButton btnAnt = new JButton("<");
+		JButton btnSig = new JButton(">");
+		for (JButton b : new JButton[] { btnAnt, btnSig }) {
+			b.setFont(FUENTE_BOTON);
+			b.setBackground(DIALOGO_CANCELAR);
+			b.setForeground(TEXTO_PRINCIPAL);
+			b.setFocusPainted(false);
+			b.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+			b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		}
+
+		JPanel barraSuperior = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+		barraSuperior.setBackground(DIALOGO_FONDO);
+		barraSuperior.add(btnAnt);
+		barraSuperior.add(comboMes);
+		barraSuperior.add(comboAnio);
+		barraSuperior.add(btnSig);
+
+		JPanel panelDias = new JPanel(new GridLayout(0, 7, 4, 4));
+		panelDias.setBackground(DIALOGO_FONDO);
+
+		final LocalDate fechaSeleccionada = inicial;
+		final Runnable[] refrescar = new Runnable[1];
+		refrescar[0] = () -> {
+			panelDias.removeAll();
+			String[] cabeceras = { "L", "M", "X", "J", "V", "S", "D" };
+			for (String cab : cabeceras) {
+				JLabel lbl = new JLabel(cab, SwingConstants.CENTER);
+				lbl.setFont(FUENTE_ENCABEZADO_TABLA);
+				lbl.setForeground(TEXTO_SECUNDARIO);
+				panelDias.add(lbl);
+			}
+
+			int mes = comboMes.getSelectedIndex() + 1;
+			int anio = (Integer) comboAnio.getSelectedItem();
+			java.time.YearMonth ym = java.time.YearMonth.of(anio, mes);
+			int primerDiaSemana = ym.atDay(1).getDayOfWeek().getValue();
+			for (int i = 1; i < primerDiaSemana; i++) {
+				panelDias.add(new JLabel(""));
+			}
+
+			for (int dia = 1; dia <= ym.lengthOfMonth(); dia++) {
+				LocalDate fecha = ym.atDay(dia);
+				JButton btnDia = new JButton(String.valueOf(dia));
+				btnDia.setFont(FUENTE_CONTENIDO);
+				btnDia.setFocusPainted(false);
+				btnDia.setMargin(new Insets(4, 6, 4, 6));
+				btnDia.setOpaque(true);
+				btnDia.setBorder(BorderFactory.createLineBorder(BORDE_SUAVE));
+
+				if (fecha.isAfter(hoy)) {
+					btnDia.setEnabled(false);
+					btnDia.setBackground(FONDO_GENERAL);
+					btnDia.setForeground(TEXTO_SECUNDARIO);
+				} else {
+					btnDia.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+					if (fecha.equals(fechaSeleccionada)) {
+						btnDia.setBackground(COLOR_PRIMARIO);
+						btnDia.setForeground(Color.WHITE);
+					} else {
+						btnDia.setBackground(FONDO_TARJETA);
+						btnDia.setForeground(TEXTO_PRINCIPAL);
+					}
+					btnDia.addActionListener(ev -> {
+						txtFechaNac.setText(fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+						dialogo.dispose();
+					});
+				}
+				panelDias.add(btnDia);
+			}
+
+			panelDias.revalidate();
+			panelDias.repaint();
+			dialogo.pack();
+		};
+
+		comboMes.addActionListener(ev -> refrescar[0].run());
+		comboAnio.addActionListener(ev -> refrescar[0].run());
+		btnAnt.addActionListener(ev -> {
+			int mesIdx = comboMes.getSelectedIndex();
+			int anioIdx = comboAnio.getSelectedIndex();
+			if (mesIdx > 0) {
+				comboMes.setSelectedIndex(mesIdx - 1);
+			} else if (anioIdx + 1 < comboAnio.getItemCount()) {
+				comboAnio.setSelectedIndex(anioIdx + 1);
+				comboMes.setSelectedIndex(11);
+			}
+		});
+		btnSig.addActionListener(ev -> {
+			int mesIdx = comboMes.getSelectedIndex();
+			int anioIdx = comboAnio.getSelectedIndex();
+			if (mesIdx < 11) {
+				comboMes.setSelectedIndex(mesIdx + 1);
+			} else if (anioIdx > 0) {
+				comboAnio.setSelectedIndex(anioIdx - 1);
+				comboMes.setSelectedIndex(0);
+			}
+		});
+
+		contenedor.add(barraSuperior, BorderLayout.NORTH);
+		contenedor.add(panelDias, BorderLayout.CENTER);
+		dialogo.setContentPane(contenedor);
+		refrescar[0].run();
+		dialogo.setLocationRelativeTo(ventanaPadre != null ? ventanaPadre : this);
+		dialogo.setVisible(true);
+	}
+	private LocalDate parsearFechaNacimiento(String texto) {
+		String limpio = (texto == null) ? "" : texto.trim();
+		LocalDate fecha = null;
+		DateTimeFormatter[] formatos = new DateTimeFormatter[] {
+				DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+				DateTimeFormatter.ISO_LOCAL_DATE
+		};
+		for (DateTimeFormatter fmt : formatos) {
+			try {
+				fecha = LocalDate.parse(limpio, fmt);
+				break;
+			} catch (java.time.format.DateTimeParseException ignored) {
+			}
+		}
+		if (fecha == null) {
+			JOptionPane.showMessageDialog(this,
+					"Formato de fecha no válido. Usa dd/MM/yyyy (ej: 15/03/2021).",
+					"Fecha incorrecta", JOptionPane.ERROR_MESSAGE);
+			return null;
+		}
+		if (fecha.isAfter(LocalDate.now())) {
+			JOptionPane.showMessageDialog(this,
+					"La fecha de nacimiento no puede ser posterior a hoy.",
+					"Fecha incorrecta", JOptionPane.ERROR_MESSAGE);
+			return null;
+		}
+		return fecha;
+	}
+
 	// Modificar los datos del animal seleccionado en la tabla
 	private void editarAnimal(int fila) {
 		Animal seleccionado = listaAnimales.get(fila);
@@ -464,6 +657,10 @@ public class PantallaAdministracion extends JFrame {
 		JComboBox<Especie> comboEspecie = new JComboBox<>(Especie.values());
 		comboEspecie.setSelectedItem(seleccionado.getEspecie());
 		JTextField txtRaza = new JTextField(seleccionado.getRaza());
+		String fechaInicial = (seleccionado.getFechaNacimiento() != null)
+				? seleccionado.getFechaNacimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+				: LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+		JTextField txtFechaNac = new JTextField(fechaInicial);
 		JComboBox<EstadoAnimal> comboEstado = new JComboBox<>(EstadoAnimal.values());
 		comboEstado.setSelectedItem(seleccionado.getEstado());
 
@@ -471,6 +668,7 @@ public class PantallaAdministracion extends JFrame {
 				new JLabel("Nombre:"), txtNombre,
 				new JLabel("Especie:"), comboEspecie,
 				new JLabel("Raza:"), txtRaza,
+				new JLabel("Fecha de nacimiento (dd/MM/yyyy):"), crearPanelFechaNacimiento(txtFechaNac),
 				new JLabel("Estado:"), comboEstado
 		};
 
@@ -483,9 +681,15 @@ public class PantallaAdministracion extends JFrame {
 				return;
 			}
 
+			LocalDate fechaNac = parsearFechaNacimiento(txtFechaNac.getText());
+			if (fechaNac == null) {
+				return;
+			}
+
 			seleccionado.setNombre(txtNombre.getText().trim());
 			seleccionado.setEspecie((Especie) comboEspecie.getSelectedItem());
 			seleccionado.setRaza(txtRaza.getText().trim());
+			seleccionado.setFechaNacimiento(fechaNac);
 			seleccionado.setEstado((EstadoAnimal) comboEstado.getSelectedItem());
 
 			if (gestorBD.modificarAnimal(seleccionado, null)) {
