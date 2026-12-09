@@ -31,9 +31,13 @@ import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+import es.deusto.ingenieria.g23.domain.Acogida;
 import es.deusto.ingenieria.g23.domain.Animal;
+import es.deusto.ingenieria.g23.domain.Apadrinamiento;
 import es.deusto.ingenieria.g23.domain.Especie;
 import es.deusto.ingenieria.g23.domain.EstadoAnimal;
+import es.deusto.ingenieria.g23.domain.Persona;
+import es.deusto.ingenieria.g23.jbdc.GestorBD;
 
 public class PantallaDetalleAnimal extends JFrame {
     private static final long serialVersionUID = 1L;
@@ -43,7 +47,12 @@ public class PantallaDetalleAnimal extends JFrame {
 
     private JLabel lblFoto;
     private JLabel lblNumeroFoto;
+    private JLabel lblEstadoValor;
+    private JLabel lblMotivo;
     private JButton btnAbrirVideo;
+    private JButton btnAdoptar;
+    private JButton btnAcogida;
+    private JButton btnApadrinar;
     private File archivoMediaActual;
     private int fotoActual = 0;
     private volatile boolean ejecutandoCarrusel = true;
@@ -111,7 +120,8 @@ public class PantallaDetalleAnimal extends JFrame {
         panelDatos.add(new JLabel(animal.getEdadTexto()));
 
         panelDatos.add(new JLabel("Estado:"));
-        panelDatos.add(new JLabel(animal.getEstado() != null ? animal.getEstado().toString() : "-"));
+        lblEstadoValor = new JLabel(animal.getEstado() != null ? animal.getEstado().toString() : "-");
+        panelDatos.add(lblEstadoValor);
 
         panelDatos.add(new JLabel("Vacunado:"));
         if (animal.isVacunado()) {
@@ -146,24 +156,25 @@ public class PantallaDetalleAnimal extends JFrame {
         panelCentro.add(panelDerecho);
         add(panelCentro, BorderLayout.CENTER);
 
-        // Panel inferior con el boton de adoptar
-        JPanel panelSur = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JLabel lblMotivo = new JLabel("");
+        // Panel inferior con los botones de acogida, apadrinamiento y adopcion
+        JPanel panelSur = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
+        lblMotivo = new JLabel("");
         lblMotivo.setFont(new Font("Arial", Font.ITALIC, 12));
 
-        JButton btnAdoptar = new JButton("Ir a adoptar");
+        btnApadrinar = new JButton("Apadrinar");
+        btnApadrinar.setFont(new Font("Arial", Font.BOLD, 14));
+
+        btnAcogida = new JButton("Solicitar acogida");
+        btnAcogida.setFont(new Font("Arial", Font.BOLD, 14));
+
+        btnAdoptar = new JButton("Ir a adoptar");
         btnAdoptar.setFont(new Font("Arial", Font.BOLD, 14));
 
-        // Desactivar boton si no esta disponible
-        if (animal.getEstado() != EstadoAnimal.DISPONIBLE) {
-            btnAdoptar.setEnabled(false);
-            String estadoTxt = animal.getEstado() != null ? animal.getEstado().toString().toLowerCase() : "no disponible";
-            String motivo = "No disponible para adopción (" + estadoTxt + ")";
-            lblMotivo.setText(motivo);
-            btnAdoptar.setToolTipText(motivo);
-        }
+        actualizarEstadoBotones();
 
         panelSur.add(lblMotivo);
+        panelSur.add(btnApadrinar);
+        panelSur.add(btnAcogida);
         panelSur.add(btnAdoptar);
         add(panelSur, BorderLayout.SOUTH);
 
@@ -226,6 +237,159 @@ public class PantallaDetalleAnimal extends JFrame {
                 PantallaCatalogo.abrirFormularioConSesion(PantallaDetalleAnimal.this, animal);
             }
         });
+
+        btnAcogida.addActionListener(e -> solicitarAcogida());
+        btnApadrinar.addActionListener(e -> solicitarApadrinamiento());
+    }
+
+    private void actualizarEstadoBotones() {
+        boolean disponible = animal.getEstado() == EstadoAnimal.DISPONIBLE;
+        boolean adoptado = animal.getEstado() == EstadoAnimal.ADOPTADO;
+
+        btnAdoptar.setEnabled(disponible);
+        btnAcogida.setEnabled(disponible);
+        btnApadrinar.setEnabled(!adoptado);
+
+        if (!disponible) {
+            String estadoTxt = animal.getEstado() != null
+                    ? animal.getEstado().toString().replace("_", " ").toLowerCase()
+                    : "no disponible";
+            String motivo = "No disponible para adopción (" + estadoTxt + ")";
+            lblMotivo.setText(motivo);
+            btnAdoptar.setToolTipText(motivo);
+            btnAcogida.setToolTipText(motivo);
+        } else {
+            lblMotivo.setText("");
+            btnAdoptar.setToolTipText(null);
+            btnAcogida.setToolTipText(null);
+        }
+        if (lblEstadoValor != null) {
+            lblEstadoValor.setText(animal.getEstado() != null ? animal.getEstado().toString() : "-");
+        }
+    }
+
+    private Persona asegurarSesion() {
+        Persona usuario = PantallaCatalogo.getUsuarioActual();
+        if (usuario == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Es necesario tener una cuenta e iniciar sesión para realizar esta acción.",
+                    "Sesión requerida",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            DialogoLogin dialogoLogin = new DialogoLogin(this, new GestorBD());
+            dialogoLogin.setVisible(true);
+            usuario = PantallaCatalogo.getUsuarioActual();
+        }
+        return usuario;
+    }
+
+    private void solicitarAcogida() {
+        Persona usuario = asegurarSesion();
+        if (usuario == null) {
+            return;
+        }
+        int confirmacion = JOptionPane.showConfirmDialog(
+                this,
+                "¿Quieres acoger temporalmente a " + animal.getNombre() + "?",
+                "Solicitar acogida",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (confirmacion != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        GestorBD gestorBD = new GestorBD();
+        Acogida acogida = new Acogida(
+                gestorBD.siguienteIdAcogida(),
+                animal.getEspecie(),
+                LocalDate.now(),
+                EstadoAnimal.EN_ACOGIDA
+        );
+        if (gestorBD.insertarAcogida(acogida, animal.getId(), usuario.getDni())) {
+            animal.setEstado(EstadoAnimal.EN_ACOGIDA);
+            gestorBD.modificarAnimal(animal, usuario.getDni());
+            actualizarEstadoBotones();
+            PantallaCatalogo.refrescarCatalogoSiAbierto();
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Acogida registrada (" + acogida.getId_a() + "). ¡Gracias por cuidar de " + animal.getNombre() + "!",
+                    "Acogida confirmada",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } else {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al guardar la acogida en la base de datos.",
+                    "Error de BBDD",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private void solicitarApadrinamiento() {
+        Persona usuario = asegurarSesion();
+        if (usuario == null) {
+            return;
+        }
+        GestorBD gestorBD = new GestorBD();
+        if (gestorBD.existeApadrinamiento(animal.getId(), usuario.getDni())) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Ya estás apadrinando a " + animal.getNombre() + ".",
+                    "Apadrinamiento activo",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        String entrada = JOptionPane.showInputDialog(
+                this,
+                "Introduce la cuota mensual (€) para apadrinar a " + animal.getNombre() + ":",
+                "15"
+        );
+        if (entrada == null) {
+            return;
+        }
+        double cuota;
+        try {
+            cuota = Double.parseDouble(entrada.trim().replace(",", "."));
+            if (cuota <= 0) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "La cuota debe ser un número positivo (ej: 15).",
+                    "Importe no válido",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        Apadrinamiento apadrinamiento = new Apadrinamiento(
+                gestorBD.siguienteIdApadrinamiento(),
+                animal,
+                usuario,
+                cuota,
+                LocalDate.now()
+        );
+        if (gestorBD.insertarApadrinamiento(apadrinamiento)) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "¡Gracias por apadrinar a " + animal.getNombre() + " con " + cuota + " €/mes! ("
+                            + apadrinamiento.getId() + ")",
+                    "Apadrinamiento registrado",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } else {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al guardar el apadrinamiento en la base de datos.",
+                    "Error de BBDD",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     // Hilo que pasa las fotos/videos automaticamente cada 3 segundos

@@ -15,8 +15,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import es.deusto.ingenieria.g23.domain.Acogida;
 import es.deusto.ingenieria.g23.domain.Administrador;
 import es.deusto.ingenieria.g23.domain.Animal;
+import es.deusto.ingenieria.g23.domain.Apadrinamiento;
 import es.deusto.ingenieria.g23.domain.CitaAgenda;
 import es.deusto.ingenieria.g23.domain.Especie;
 import es.deusto.ingenieria.g23.domain.EstadoAnimal;
@@ -101,12 +103,33 @@ public class GestorBD {
     			+ "ESTADO TEXT NOT NULL,"    			  			
     			+ "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
     			+ "FOREIGN KEY(DNI_SOLICITANTE) REFERENCES PERSONA(DNI) ON DELETE CASCADE)";
+
+    	String sqlAcogida = "CREATE TABLE IF NOT EXISTS ACOGIDA ("
+    			+ "ID_ACOGIDA TEXT PRIMARY KEY NOT NULL UNIQUE, "
+    			+ "ID_ANIMAL TEXT NOT NULL, "
+    			+ "DNI_PERSONA TEXT NOT NULL, "
+    			+ "ESPECIE TEXT NOT NULL, "
+    			+ "FECHA_INICIO TEXT NOT NULL, "
+    			+ "ESTADO TEXT NOT NULL, "
+    			+ "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
+    			+ "FOREIGN KEY(DNI_PERSONA) REFERENCES PERSONA(DNI) ON DELETE CASCADE)";
+
+    	String sqlApadrinamiento = "CREATE TABLE IF NOT EXISTS APADRINAMIENTO ("
+    			+ "ID_APADRINAMIENTO TEXT PRIMARY KEY NOT NULL UNIQUE, "
+    			+ "ID_ANIMAL TEXT NOT NULL, "
+    			+ "DNI_PERSONA TEXT NOT NULL, "
+    			+ "CUOTA_MENSUAL REAL NOT NULL, "
+    			+ "FECHA_INICIO TEXT NOT NULL, "
+    			+ "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
+    			+ "FOREIGN KEY(DNI_PERSONA) REFERENCES PERSONA(DNI) ON DELETE CASCADE)";
     	
     	try (Connection con = conectar(); Statement stmt = con.createStatement()) {
             stmt.execute(sqlPersona);
             stmt.execute(sqlAnimal);
             stmt.execute(sqlCitas);
             stmt.execute(sqlSolicitudAdopcion);
+            stmt.execute(sqlAcogida);
+            stmt.execute(sqlApadrinamiento);
             System.out.println("[DB] Tablas creadas correctamente.");
         } catch (SQLException e) {
             System.err.format("[DB] Error al crear las tablas: %s\n", e.getMessage());
@@ -421,6 +444,128 @@ public class GestorBD {
             System.err.format("[DB] Error al borrar solicitud: %s\n", e.getMessage());
             return false;
         }
+    }
+
+    private void asegurarTablasAcogidaYApadrinamiento(Connection con) throws SQLException {
+        try (Statement stmt = con.createStatement()) {
+            stmt.execute("CREATE TABLE IF NOT EXISTS ACOGIDA ("
+                    + "ID_ACOGIDA TEXT PRIMARY KEY NOT NULL UNIQUE, "
+                    + "ID_ANIMAL TEXT NOT NULL, "
+                    + "DNI_PERSONA TEXT NOT NULL, "
+                    + "ESPECIE TEXT NOT NULL, "
+                    + "FECHA_INICIO TEXT NOT NULL, "
+                    + "ESTADO TEXT NOT NULL, "
+                    + "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
+                    + "FOREIGN KEY(DNI_PERSONA) REFERENCES PERSONA(DNI) ON DELETE CASCADE)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS APADRINAMIENTO ("
+                    + "ID_APADRINAMIENTO TEXT PRIMARY KEY NOT NULL UNIQUE, "
+                    + "ID_ANIMAL TEXT NOT NULL, "
+                    + "DNI_PERSONA TEXT NOT NULL, "
+                    + "CUOTA_MENSUAL REAL NOT NULL, "
+                    + "FECHA_INICIO TEXT NOT NULL, "
+                    + "FOREIGN KEY(ID_ANIMAL) REFERENCES ANIMAL(ID_ANIMAL) ON DELETE CASCADE, "
+                    + "FOREIGN KEY(DNI_PERSONA) REFERENCES PERSONA(DNI) ON DELETE CASCADE)");
+        }
+    }
+
+    public boolean insertarAcogida(Acogida acogida, String idAnimal, String dniPersona) {
+        String sql = "INSERT INTO ACOGIDA (ID_ACOGIDA, ID_ANIMAL, DNI_PERSONA, ESPECIE, FECHA_INICIO, ESTADO) "
+                   + "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, acogida.getId_a());
+                pstmt.setString(2, idAnimal);
+                pstmt.setString(3, dniPersona);
+                pstmt.setString(4, acogida.getEspecie().name());
+                pstmt.setString(5, acogida.getFecha_ac().toString());
+                pstmt.setString(6, acogida.getEstado().name());
+                return pstmt.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar acogida: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean insertarApadrinamiento(Apadrinamiento ap) {
+        String sql = "INSERT INTO APADRINAMIENTO (ID_APADRINAMIENTO, ID_ANIMAL, DNI_PERSONA, CUOTA_MENSUAL, FECHA_INICIO) "
+                   + "VALUES (?, ?, ?, ?, ?)";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, ap.getId());
+                pstmt.setString(2, ap.getAnimal().getId());
+                pstmt.setString(3, ap.getPadrino().getDni());
+                pstmt.setDouble(4, ap.getCuotaMensual());
+                pstmt.setString(5, ap.getFechaInicio().toString());
+                return pstmt.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar apadrinamiento: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean existeApadrinamiento(String idAnimal, String dniPersona) {
+        String sql = "SELECT 1 FROM APADRINAMIENTO WHERE ID_ANIMAL = ? AND DNI_PERSONA = ? LIMIT 1";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, idAnimal);
+                pstmt.setString(2, dniPersona);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    return rs.next();
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al comprobar apadrinamiento: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public String siguienteIdAcogida() {
+        int max = 0;
+        String sql = "SELECT ID_ACOGIDA FROM ACOGIDA";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql); ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    String id = rs.getString("ID_ACOGIDA");
+                    if (id != null && id.startsWith("AC")) {
+                        try {
+                            max = Math.max(max, Integer.parseInt(id.substring(2)));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al generar ID de acogida: %s\n", e.getMessage());
+        }
+        return "AC" + (max + 1);
+    }
+
+    public String siguienteIdApadrinamiento() {
+        int max = 0;
+        String sql = "SELECT ID_APADRINAMIENTO FROM APADRINAMIENTO";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql); ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    String id = rs.getString("ID_APADRINAMIENTO");
+                    if (id != null && id.startsWith("AP")) {
+                        try {
+                            max = Math.max(max, Integer.parseInt(id.substring(2)));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al generar ID de apadrinamiento: %s\n", e.getMessage());
+        }
+        return "AP" + (max + 1);
     }
     
     // IAG Gemini(los ha creado partiendo del codigo anterior)
