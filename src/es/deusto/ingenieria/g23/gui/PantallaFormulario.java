@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.time.LocalDate;
@@ -33,11 +34,15 @@ public class PantallaFormulario extends JFrame {
 
 	//IAG (herramienta: GitHub Copilot)
 	public PantallaFormulario(Animal animal) {
-		this(animal, PantallaCatalogo.getUsuarioActual());
+		this(animal, PantallaCatalogo.getUsuarioActual(), null);
 	}
 
 	//IAG (herramienta: GitHub Copilot)
 	public PantallaFormulario(Animal animal, Persona usuarioActual) {
+		this(animal, usuarioActual, null);
+	}
+
+	public PantallaFormulario(Animal animal, Persona usuarioActual, Window ventanaDetalle) {
 		this.gestorBD = new GestorBD();
 
 		JFrame panelPrincipal = this;
@@ -173,7 +178,7 @@ public class PantallaFormulario extends JFrame {
 				
 				if (opcion == JOptionPane.OK_OPTION) {
 					panelPrincipal.getContentPane().removeAll();
-				    panelPrincipal.getContentPane().add(new CalendarioCitas(animal, persona, gestorBD));
+				    panelPrincipal.getContentPane().add(new CalendarioCitas(animal, persona, gestorBD, ventanaDetalle));
 				    panelPrincipal.setTitle("Reservar cita para " + animal.getNombre());
 				    panelPrincipal.setSize(450, 380);
 				    panelPrincipal.revalidate();

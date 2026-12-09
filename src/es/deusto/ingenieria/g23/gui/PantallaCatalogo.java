@@ -338,14 +338,15 @@ public class PantallaCatalogo extends JFrame {
 
 			//IAG (herramienta: GitHub Copilot)
 			public static void abrirFormularioConSesion(Component padre, Animal animal) {
+				Window ventanaPadre = (padre instanceof Window)
+						? (Window) padre
+						: SwingUtilities.getWindowAncestor(padre);
+
 				if (usuarioActual == null) {
 					JOptionPane.showMessageDialog(padre,
 							"Es necesario tener una cuenta e iniciar sesión para adoptar o pedir cita.",
 							"Sesión requerida", JOptionPane.INFORMATION_MESSAGE);
 
-					Window ventanaPadre = (padre instanceof Window)
-							? (Window) padre
-							: SwingUtilities.getWindowAncestor(padre);
 					GestorBD gestor = (instanciaActual != null) ? instanciaActual.gestorBD : new GestorBD();
 					DialogoLogin dialogoLogin = new DialogoLogin(ventanaPadre, gestor);
 					dialogoLogin.setVisible(true);
@@ -355,7 +356,8 @@ public class PantallaCatalogo extends JFrame {
 					}
 				}
 
-				new PantallaFormulario(animal, usuarioActual);
+				Window ventanaDetalle = (ventanaPadre instanceof PantallaDetalleAnimal) ? ventanaPadre : null;
+				new PantallaFormulario(animal, usuarioActual, ventanaDetalle);
 			}
 
 			private void abrirDetalle(Animal animal) {

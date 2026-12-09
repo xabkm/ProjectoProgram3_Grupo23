@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Image;
+import java.awt.Window;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -47,15 +48,21 @@ public class CalendarioCitas extends JPanel{
     private Animal animal;
     private Persona persona;
     private GestorBD gestorBD;
+    private Window ventanaDetalle;
     
     public CalendarioCitas() {
-        this(null, null, null);
+        this(null, null, null, null);
     }
 
 	public CalendarioCitas(Animal animal, Persona persona, GestorBD gestorBD) {
+		this(animal, persona, gestorBD, null);
+	}
+
+	public CalendarioCitas(Animal animal, Persona persona, GestorBD gestorBD, Window ventanaDetalle) {
 		this.animal = animal;
 	    this.persona = persona;
 	    this.gestorBD = gestorBD;
+	    this.ventanaDetalle = ventanaDetalle;
 		this.mesActual = YearMonth.now();
 		this.setLayout(new BorderLayout());
 		this.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -147,8 +154,14 @@ public class CalendarioCitas extends JPanel{
 				
 				
 				JOptionPane.showMessageDialog(this, "Cita de " + seleccion + " reservada para el " + fechaSeleccionada +" a las "+horaCitaSeleccion, "Confirmación", JOptionPane.INFORMATION_MESSAGE);
-			
-			
+				Window ventana = SwingUtilities.getWindowAncestor(this);
+				if (ventana != null) {
+					ventana.dispose();
+				}
+				if (ventanaDetalle != null) {
+					ventanaDetalle.dispose();
+				}
+				PantallaCatalogo.refrescarCatalogoSiAbierto();
 			}
 			
 			
