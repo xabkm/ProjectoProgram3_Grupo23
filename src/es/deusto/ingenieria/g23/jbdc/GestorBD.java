@@ -25,6 +25,7 @@ import es.deusto.ingenieria.g23.domain.EstadoAnimal;
 import es.deusto.ingenieria.g23.domain.EstadoCita;
 import es.deusto.ingenieria.g23.domain.EstadoSolicitud;
 import es.deusto.ingenieria.g23.domain.Persona;
+import es.deusto.ingenieria.g23.domain.Producto;
 import es.deusto.ingenieria.g23.domain.SolicitudAdopcion;
 import es.deusto.ingenieria.g23.domain.TipoCita;
 import es.deusto.ingenieria.g23.domain.Usuario;
@@ -149,6 +150,8 @@ public class GestorBD {
             stmt.execute(sqlSolicitudAdopcion);
             stmt.execute(sqlAcogida);
             stmt.execute(sqlApadrinamiento);
+            stmt.execute(sqlProducto);
+            stmt.execute(sqlMovimientoStock);
             System.out.println("[DB] Tablas creadas correctamente.");
         } catch (SQLException e) {
             System.err.format("[DB] Error al crear las tablas: %s\n", e.getMessage());
@@ -822,6 +825,63 @@ public class GestorBD {
 
         return solicitud;
     }
+    
+    
+    // Metodos de Producto
+    public boolean insertarProducto(Producto p) {
+        String sql = "INSERT INTO PRODUCTO (ID_PRODUCTO, NOMBRE_PRODUCTO, CATEGORIA, UNIDAD, "
+        			+ "STOCK_ACTUAL, STOCK_MIN, STOCK_MAX, PRECIO_UNITARIO) "
+        			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, p.getId());
+            pstmt.setString(2, p.getNombre());
+            pstmt.setString(3, p.getCategoria().name());
+            pstmt.setString(4, p.getUnidad());
+            pstmt.setInt(5, p.getStockActual());
+            pstmt.setInt(6, p.getStockMinimo());
+            pstmt.setInt(7, p.getStockMaximo());
+            pstmt.setDouble(8, p.getPrecioUnitario());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar el producto: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    public boolean modificarProducto(Producto p) {
+        String sql = "UPDATE PRODUCTO SET NOMBRE = ?, CATEGORIA = ?, UNIDAD = ?,"
+        			+ "STOCK_ACTUAL = ?, STOCK_MINIMO = ?, STOCK_MAXIMO = ?, "
+        			+ "PRECIO_UNITARIO = ? WHERE ID_PRODUCTO = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+        	pstmt.setString(1, p.getNombre());
+            pstmt.setString(2, p.getCategoria().name());
+            pstmt.setString(3, p.getUnidad());
+            pstmt.setInt(4, p.getStockActual());
+            pstmt.setInt(5, p.getStockMinimo());
+            pstmt.setInt(6, p.getStockMaximo());
+            pstmt.setDouble(7, p.getPrecioUnitario());
+            
+            pstmt.setString(8, p.getId());
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar el producto: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    public boolean eliminarProducto(String IdProducto) {
+        String sql = "DELETE FROM PRODUCTO WHERE ID_PRODUCTO = ?";
+        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
+        	pstmt.setString(1, IdProducto);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al eliminar el producto: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
+    
+    
     
     public void borrarBBDD() {
         String sql1 = "DROP TABLE IF EXISTS SOLICITUD_ADOPCION;";
