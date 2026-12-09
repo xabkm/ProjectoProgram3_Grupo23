@@ -16,6 +16,16 @@ public class Inventario {
 	private final List<Producto> productos = new ArrayList<>();
 	private final List<MovimientoStock> historial = new ArrayList<>(); // el más reciente va el primero
 
+	
+	public Inventario() {
+	}
+
+	// Inventario con lo que hay guardado en la base de datos (el historial con el más reciente primero)
+	public Inventario(List<Producto> productos, List<MovimientoStock> historial) {
+		this.productos.addAll(productos);
+		this.historial.addAll(historial);
+	}
+
 	//Consulta 
 
 	// Vista de solo lectura: para cambiar algo hay que usar los métodos del inventario. 

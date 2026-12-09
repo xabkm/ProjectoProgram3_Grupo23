@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -19,11 +20,15 @@ import es.deusto.ingenieria.g23.domain.Acogida;
 import es.deusto.ingenieria.g23.domain.Administrador;
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.Apadrinamiento;
+import es.deusto.ingenieria.g23.domain.CategoriaProducto;
 import es.deusto.ingenieria.g23.domain.CitaAgenda;
 import es.deusto.ingenieria.g23.domain.Especie;
 import es.deusto.ingenieria.g23.domain.EstadoAnimal;
 import es.deusto.ingenieria.g23.domain.EstadoCita;
 import es.deusto.ingenieria.g23.domain.EstadoSolicitud;
+import es.deusto.ingenieria.g23.domain.Inventario;
+import es.deusto.ingenieria.g23.domain.InventarioException;
+import es.deusto.ingenieria.g23.domain.MovimientoStock;
 import es.deusto.ingenieria.g23.domain.Persona;
 import es.deusto.ingenieria.g23.domain.Producto;
 import es.deusto.ingenieria.g23.domain.SolicitudAdopcion;
@@ -133,12 +138,13 @@ public class GestorBD {
 				+ "STOCK_ACTUAL INTEGER NOT NULL,"
 				+ "STOCK_MIN INTEGER NOT NULL,"
 				+ "STOCK_MAX INTEGER NOT NULL,"
-				+ "PRECIO UNITARIO REAL NOT NULL)";
+				+ "PRECIO_UNITARIO REAL NOT NULL)";
     	
     	String sqlMovimientoStock = "CREATE TABLE IF NOT EXISTS MOVIMIENTO_STOCK ("
+    			+ "ID_MOVIMIENTO INTEGER PRIMARY KEY AUTOINCREMENT,"
     			+ "FECHA TEXT NOT NULL,"
-    			+ "ID_PRODUCTO TEXT NOT NULL UNIQUE,"
-    			+ "NOMBRE_PRODUCTO TEXT NOT NULL UNIQUE,"
+    			+ "ID_PRODUCTO TEXT NOT NULL,"
+    			+ "NOMBRE_PRODUCTO TEXT NOT NULL,"
     			+ "VARIACION INTEGER NOT NULL,"
     			+ "STOCK_RESULTANTE INTEGER NOT NULL,"
     			+ "MOTIVO TEXT NOT NULL)";
@@ -827,62 +833,205 @@ public class GestorBD {
     }
     
     
-    // Metodos de Producto
+    // Metodos de Producto (inventario)
+
+   
+    // Crea las tablas del inventario si no existen 
+    // Devuelve true si las acaba de crear, y entonces hay que meter los productos de prueba.
+    private boolean asegurarTablasProducto(Connection con) throws SQLException {
+        boolean existia = false;
+        boolean bien = false;
+        try (PreparedStatement pstmt = con.prepareStatement("PRAGMA table_info(PRODUCTO)");
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                existia = true;
+                if (rs.getString("name").equals("PRECIO_UNITARIO")) {
+                    bien = true;
+                }
+            }
+        }
+        try (Statement stmt = con.createStatement()) {
+            if (existia && !bien) {
+                
+                stmt.execute("DROP TABLE IF EXISTS MOVIMIENTO_STOCK");
+                stmt.execute("DROP TABLE IF EXISTS PRODUCTO");
+            }
+            stmt.execute("CREATE TABLE IF NOT EXISTS PRODUCTO ("
+                    + "ID_PRODUCTO TEXT PRIMARY KEY NOT NULL UNIQUE, "
+                    + "NOMBRE_PRODUCTO TEXT NOT NULL UNIQUE, "
+                    + "CATEGORIA TEXT NOT NULL, "
+                    + "UNIDAD TEXT NOT NULL,"
+                    + "STOCK_ACTUAL INTEGER NOT NULL,"
+                    + "STOCK_MIN INTEGER NOT NULL,"
+                    + "STOCK_MAX INTEGER NOT NULL,"
+                    + "PRECIO_UNITARIO REAL NOT NULL)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS MOVIMIENTO_STOCK ("
+                    + "ID_MOVIMIENTO INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + "FECHA TEXT NOT NULL,"
+                    + "ID_PRODUCTO TEXT NOT NULL,"
+                    + "NOMBRE_PRODUCTO TEXT NOT NULL,"
+                    + "VARIACION INTEGER NOT NULL,"
+                    + "STOCK_RESULTANTE INTEGER NOT NULL,"
+                    + "MOTIVO TEXT NOT NULL)");
+        }
+        return !existia || !bien;
+    }
+
     public boolean insertarProducto(Producto p) {
         String sql = "INSERT INTO PRODUCTO (ID_PRODUCTO, NOMBRE_PRODUCTO, CATEGORIA, UNIDAD, "
-        			+ "STOCK_ACTUAL, STOCK_MIN, STOCK_MAX, PRECIO_UNITARIO) "
-        			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
-            pstmt.setString(1, p.getId());
-            pstmt.setString(2, p.getNombre());
-            pstmt.setString(3, p.getCategoria().name());
-            pstmt.setString(4, p.getUnidad());
-            pstmt.setInt(5, p.getStockActual());
-            pstmt.setInt(6, p.getStockMinimo());
-            pstmt.setInt(7, p.getStockMaximo());
-            pstmt.setDouble(8, p.getPrecioUnitario());
-            return pstmt.executeUpdate() > 0;
+                   + "STOCK_ACTUAL, STOCK_MIN, STOCK_MAX, PRECIO_UNITARIO) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection con = conectar()) {
+            asegurarTablasProducto(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, p.getId());
+                pstmt.setString(2, p.getNombre());
+                pstmt.setString(3, p.getCategoria().name());
+                pstmt.setString(4, p.getUnidad());
+                pstmt.setInt(5, p.getStockActual());
+                pstmt.setInt(6, p.getStockMinimo());
+                pstmt.setInt(7, p.getStockMaximo());
+                pstmt.setDouble(8, p.getPrecioUnitario());
+                return pstmt.executeUpdate() > 0;
+            }
         } catch (SQLException e) {
             System.err.format("[DB] Error al insertar el producto: %s\n", e.getMessage());
             return false;
         }
     }
-    
+
     public boolean modificarProducto(Producto p) {
-        String sql = "UPDATE PRODUCTO SET NOMBRE = ?, CATEGORIA = ?, UNIDAD = ?,"
-        			+ "STOCK_ACTUAL = ?, STOCK_MINIMO = ?, STOCK_MAXIMO = ?, "
-        			+ "PRECIO_UNITARIO = ? WHERE ID_PRODUCTO = ?";
-        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
-        	pstmt.setString(1, p.getNombre());
-            pstmt.setString(2, p.getCategoria().name());
-            pstmt.setString(3, p.getUnidad());
-            pstmt.setInt(4, p.getStockActual());
-            pstmt.setInt(5, p.getStockMinimo());
-            pstmt.setInt(6, p.getStockMaximo());
-            pstmt.setDouble(7, p.getPrecioUnitario());
-            
-            pstmt.setString(8, p.getId());
-            return pstmt.executeUpdate() > 0;
+        String sql = "UPDATE PRODUCTO SET NOMBRE_PRODUCTO = ?, CATEGORIA = ?, UNIDAD = ?, "
+                   + "STOCK_ACTUAL = ?, STOCK_MIN = ?, STOCK_MAX = ?, "
+                   + "PRECIO_UNITARIO = ? WHERE ID_PRODUCTO = ?";
+        try (Connection con = conectar()) {
+            asegurarTablasProducto(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, p.getNombre());
+                pstmt.setString(2, p.getCategoria().name());
+                pstmt.setString(3, p.getUnidad());
+                pstmt.setInt(4, p.getStockActual());
+                pstmt.setInt(5, p.getStockMinimo());
+                pstmt.setInt(6, p.getStockMaximo());
+                pstmt.setDouble(7, p.getPrecioUnitario());
+                pstmt.setString(8, p.getId());
+                return pstmt.executeUpdate() > 0;
+            }
         } catch (SQLException e) {
             System.err.format("[DB] Error al modificar el producto: %s\n", e.getMessage());
             return false;
         }
     }
-    
+
     public boolean eliminarProducto(String IdProducto) {
         String sql = "DELETE FROM PRODUCTO WHERE ID_PRODUCTO = ?";
-        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
-        	pstmt.setString(1, IdProducto);
-            return pstmt.executeUpdate() > 0;
+        try (Connection con = conectar()) {
+            asegurarTablasProducto(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, IdProducto);
+                return pstmt.executeUpdate() > 0;
+            }
         } catch (SQLException e) {
             System.err.format("[DB] Error al eliminar el producto: %s\n", e.getMessage());
             return false;
         }
     }
+
+   
+    // Si la tabla se acaba de crear (refugio.db antigua), la rellena con los productos de prueba
+    public List<Producto> getProductos() {
+        List<Producto> productos = new ArrayList<>();
+        String sql = "SELECT * FROM PRODUCTO ORDER BY ID_PRODUCTO";
+
+        boolean recienCreada = false;
+        try (Connection con = conectar()) {
+            recienCreada = asegurarTablasProducto(con);
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al preparar las tablas del inventario: %s\n", e.getMessage());
+            return productos;
+        }
+        if (recienCreada) {
+            for (Producto p : cargarProductosPrueba()) {
+                insertarProducto(p);
+            }
+        }
+
+        try (Connection con = conectar();
+             PreparedStatement pStmt = con.prepareStatement(sql);
+             ResultSet rs = pStmt.executeQuery()) {
+
+            while (rs.next()) {
+                productos.add(new Producto(
+                        rs.getString("ID_PRODUCTO"),
+                        rs.getString("NOMBRE_PRODUCTO"),
+                        CategoriaProducto.valueOf(rs.getString("CATEGORIA")),
+                        rs.getString("UNIDAD"),
+                        rs.getInt("STOCK_ACTUAL"),
+                        rs.getInt("STOCK_MIN"),
+                        rs.getInt("STOCK_MAX"),
+                        rs.getDouble("PRECIO_UNITARIO")
+                ));
+            }
+        } catch (SQLException | InventarioException | IllegalArgumentException e) {
+            System.err.format("[DB] Error al recuperar productos: %s\n", e.getMessage());
+        }
+        return productos;
+    }
+
+  
+    public boolean insertarMovimientoStock(MovimientoStock m) {
+        String sql = "INSERT INTO MOVIMIENTO_STOCK (FECHA, ID_PRODUCTO, NOMBRE_PRODUCTO, VARIACION, "
+                   + "STOCK_RESULTANTE, MOTIVO) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = conectar()) {
+            asegurarTablasProducto(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, m.getFecha().toString());
+                pstmt.setString(2, m.getProductoId());
+                pstmt.setString(3, m.getProductoNombre());
+                pstmt.setInt(4, m.getVariacion());
+                pstmt.setInt(5, m.getStockResultante());
+                pstmt.setString(6, m.getMotivo());
+                return pstmt.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al insertar el movimiento de stock: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
     
-    
-    
-    
+    // El historial completo, con el movimiento mas reciente primero
+    public List<MovimientoStock> getMovimientosStock() {
+        List<MovimientoStock> movimientos = new ArrayList<>();
+        String sql = "SELECT * FROM MOVIMIENTO_STOCK ORDER BY ID_MOVIMIENTO DESC";
+
+        try (Connection con = conectar()) {
+            asegurarTablasProducto(con);
+            try (PreparedStatement pStmt = con.prepareStatement(sql);
+                 ResultSet rs = pStmt.executeQuery()) {
+                while (rs.next()) {
+                    movimientos.add(new MovimientoStock(
+                            LocalDateTime.parse(rs.getString("FECHA")),
+                            rs.getString("ID_PRODUCTO"),
+                            rs.getString("NOMBRE_PRODUCTO"),
+                            rs.getInt("VARIACION"),
+                            rs.getInt("STOCK_RESULTANTE"),
+                            rs.getString("MOTIVO")
+                    ));
+                }
+            }
+        } catch (SQLException | DateTimeException e) {
+            System.err.format("[DB] Error al recuperar movimientos de stock: %s\n", e.getMessage());
+        }
+        return movimientos;
+    }
+
+   
+    // Los mismos productos de ejemplo que usa Inventario.conDatosDePrueba()
+    public static List<Producto> cargarProductosPrueba() {
+        return Inventario.conDatosDePrueba().getProductos();
+    }
+
     public void borrarBBDD() {
         String sql1 = "DROP TABLE IF EXISTS SOLICITUD_ADOPCION;";
         String sql2 = "DROP TABLE IF EXISTS CITAS;";
@@ -937,6 +1086,10 @@ public class GestorBD {
 
             for (Animal a : cargarAnimalesPrueba()) {
                 insertarAnimal(a, null);
+            }
+
+            for (Producto p : cargarProductosPrueba()) {
+                insertarProducto(p);
             }
         }
     }

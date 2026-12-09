@@ -2,6 +2,7 @@ package es.deusto.ingenieria.g23.gui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javax.swing.table.AbstractTableModel;
 
@@ -13,6 +14,8 @@ public class ProductoTableModel extends AbstractTableModel {
 
 	public static final int COL_STOCK = 3;
 	public static final int COL_ESTADO = 6;
+
+	private static final Locale ESPANA = Locale.forLanguageTag("es-ES"); // para escribir los euros como 1,75 €
 
 	private static final String[] columnas = { "ID", "Producto", "Categoría", "Stock", "Mínimo", "Máximo", "Estado",
 			"Precio/ud", "Valor" };
@@ -67,9 +70,9 @@ public class ProductoTableModel extends AbstractTableModel {
 		case COL_ESTADO:
 			return p.getNivel();
 		case 7:
-			return p.getPrecioUnitario() + " €";
+			return String.format(ESPANA, "%.2f €", p.getPrecioUnitario());
 		case 8:
-			return p.getValorStock() + " €";
+			return String.format(ESPANA, "%.2f €", p.getValorStock());
 		default:
 			return null;
 		}

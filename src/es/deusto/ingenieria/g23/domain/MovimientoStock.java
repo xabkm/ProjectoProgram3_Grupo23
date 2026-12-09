@@ -25,6 +25,18 @@ public class MovimientoStock {
 		this.motivo = (motivo == null || motivo.trim().isEmpty()) ? "Sin motivo" : motivo.trim();
 	}
 
+	
+	// Para recuperar un movimiento guardado en la base de datos (el producto puede haber desaparecido ya)
+	public MovimientoStock(LocalDateTime fecha, String productoId, String productoNombre, int variacion,
+			int stockResultante, String motivo) {
+		this.fecha = fecha;
+		this.productoId = productoId;
+		this.productoNombre = productoNombre;
+		this.variacion = variacion;
+		this.stockResultante = stockResultante;
+		this.motivo = (motivo == null || motivo.trim().isEmpty()) ? "Sin motivo" : motivo.trim();
+	}
+
 	public LocalDateTime getFecha() { return fecha; }
 	public String getProductoId() { return productoId; }
 	public String getProductoNombre() { return productoNombre; }
