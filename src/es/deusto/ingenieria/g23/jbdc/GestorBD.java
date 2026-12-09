@@ -145,6 +145,21 @@ public class GestorBD {
             return false;
         }
     }
+
+    public boolean modificarPasswordUsuario(String dni, String nuevaPassword) {
+        String sql = "UPDATE PERSONA SET PASSWORD = ? WHERE DNI = ?";
+        try (Connection con = conectar()) {
+            asegurarColumnaPassword(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, nuevaPassword);
+                pstmt.setString(2, dni);
+                return pstmt.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar contraseña: %s\n", e.getMessage());
+            return false;
+        }
+    }
     	
     public boolean eliminarPersona(String dni) {
         String sql = "DELETE FROM PERSONA WHERE DNI = ?";

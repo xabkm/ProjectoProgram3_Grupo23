@@ -22,6 +22,9 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,11 +36,14 @@ import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -47,6 +53,7 @@ import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
@@ -115,6 +122,7 @@ public class PantallaUsuario extends JFrame {
 	private transient TableRowSorter<HistorialAdopcionTableModel> filtroHistorial;
 	private JTextField campoBusquedaHistorial;
 	private JComboBox<String> filtroEspecieHistorial;
+	private JLabel lblSaludoUsuario;
 
 	@SuppressWarnings("this-escape")
 	public PantallaUsuario(Persona usuario) {
@@ -201,9 +209,9 @@ public class PantallaUsuario extends JFrame {
 		pieSidebar.setOpaque(false);
 		pieSidebar.setBorder(BorderFactory.createEmptyBorder(14, 8, 4, 4));
 
-		JLabel usuario = new JLabel("Hola, " + usuarioActual.getNombre());
-		usuario.setForeground(new Color(0xB7, 0xE4, 0xC7));
-		usuario.setFont(FUENTE_CONTENIDO);
+		lblSaludoUsuario = new JLabel("Hola, " + usuarioActual.getNombre());
+		lblSaludoUsuario.setForeground(new Color(0xB7, 0xE4, 0xC7));
+		lblSaludoUsuario.setFont(FUENTE_CONTENIDO);
 
 		JButton btnConfiguracion = new JButton(crearIconoEngranaje(new Color(0xB7, 0xE4, 0xC7)));
 		btnConfiguracion.setToolTipText("Configuración");
@@ -226,7 +234,7 @@ public class PantallaUsuario extends JFrame {
 		});
 		btnConfiguracion.addActionListener(e -> mostrarMenuConfiguracion(btnConfiguracion));
 
-		pieSidebar.add(usuario, BorderLayout.CENTER);
+		pieSidebar.add(lblSaludoUsuario, BorderLayout.CENTER);
 		pieSidebar.add(btnConfiguracion, BorderLayout.EAST);
 		sidebar.add(pieSidebar, BorderLayout.SOUTH);
 		return sidebar;
@@ -234,12 +242,137 @@ public class PantallaUsuario extends JFrame {
 
 	private void mostrarMenuConfiguracion(Component origen) {
 		JPopupMenu menu = new JPopupMenu();
+
+		JMenuItem itemEditar = new JMenuItem("Editar perfil");
+		itemEditar.setFont(FUENTE_CONTENIDO);
+		itemEditar.setForeground(TEXTO_PRINCIPAL);
+		itemEditar.addActionListener(e -> editarPerfil());
+		menu.add(itemEditar);
+
+		menu.addSeparator();
+
 		JMenuItem itemEliminar = new JMenuItem("Eliminar Cuenta");
 		itemEliminar.setFont(FUENTE_CONTENIDO);
 		itemEliminar.setForeground(BOTON_ELIMINAR);
 		itemEliminar.addActionListener(e -> eliminarCuentaActual());
 		menu.add(itemEliminar);
+
 		menu.show(origen, 0, -menu.getPreferredSize().height);
+	}
+
+	private void editarPerfil() {
+		JTextField txtNombre = new JTextField(usuarioActual.getNombre() != null ? usuarioActual.getNombre() : "");
+		JTextField txtApellidos = new JTextField(usuarioActual.getApellidos() != null ? usuarioActual.getApellidos() : "");
+		JTextField txtEmail = new JTextField(usuarioActual.getEmail() != null ? usuarioActual.getEmail() : "");
+		JTextField txtTelefono = new JTextField(usuarioActual.getTelefono() != null ? usuarioActual.getTelefono() : "");
+		JPasswordField txtPassword = new JPasswordField();
+
+		final File[] nuevaFoto = new File[1];
+		JLabel lblFoto = new JLabel("Sin cambios");
+		lblFoto.setFont(FUENTE_CONTENIDO);
+		lblFoto.setForeground(TEXTO_SECUNDARIO);
+		JButton btnFoto = new JButton("Seleccionar...");
+		btnFoto.addActionListener(e -> {
+			JFileChooser chooser = new JFileChooser();
+			chooser.setDialogTitle("Seleccionar nueva foto de perfil");
+			chooser.setFileFilter(new FileNameExtensionFilter(
+					"Imágenes (*.jpg, *.jpeg, *.png, *.gif)", "jpg", "jpeg", "png", "gif"));
+			if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+				nuevaFoto[0] = chooser.getSelectedFile();
+				lblFoto.setText(nuevaFoto[0].getName());
+				lblFoto.setForeground(TEXTO_PRINCIPAL);
+			}
+		});
+		JPanel panelFoto = new JPanel(new BorderLayout(8, 0));
+		panelFoto.add(btnFoto, BorderLayout.WEST);
+		panelFoto.add(lblFoto, BorderLayout.CENTER);
+
+		JComponent[] campos = new JComponent[] {
+				new JLabel("Nombre:"), txtNombre,
+				new JLabel("Apellidos:"), txtApellidos,
+				new JLabel("Email:"), txtEmail,
+				new JLabel("Teléfono:"), txtTelefono,
+				new JLabel("Nueva contraseña (dejar vacío para mantener):"), txtPassword,
+				new JLabel("Foto de perfil (opcional):"), panelFoto
+		};
+
+		int opcion = JOptionPane.showConfirmDialog(
+				this, campos, "Editar perfil", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+		if (opcion != JOptionPane.OK_OPTION) {
+			return;
+		}
+
+		String nombre = txtNombre.getText().trim();
+		String apellidos = txtApellidos.getText().trim();
+		String email = txtEmail.getText().trim();
+		String telefono = txtTelefono.getText().trim();
+		String nuevaPassword = new String(txtPassword.getPassword()).trim();
+
+		if (nombre.isEmpty() || apellidos.isEmpty() || email.isEmpty() || telefono.isEmpty()) {
+			JOptionPane.showMessageDialog(this, "Nombre, apellidos, email y teléfono son obligatorios.",
+					"Campos incompletos", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+			JOptionPane.showMessageDialog(this, "El email no es válido (ej: nombre@correo.com).",
+					"Formato incorrecto", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (!telefono.matches("\\d{9}")) {
+			JOptionPane.showMessageDialog(this, "El teléfono debe tener 9 dígitos.",
+					"Formato incorrecto", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+
+		usuarioActual.setNombre(nombre);
+		usuarioActual.setApellidos(apellidos);
+		usuarioActual.setEmail(email);
+		usuarioActual.setTelefono(telefono);
+
+		if (!gestorBD.modificarPersona(usuarioActual)) {
+			JOptionPane.showMessageDialog(this, "No se pudieron guardar los cambios en la base de datos.",
+					"Error de BBDD", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		if (!nuevaPassword.isEmpty()) {
+			gestorBD.modificarPasswordUsuario(usuarioActual.getDni(), nuevaPassword);
+		}
+		if (nuevaFoto[0] != null && nuevaFoto[0].exists()) {
+			guardarFotoPerfil(nuevaFoto[0], usuarioActual.getDni());
+		}
+
+		setTitle("Panel de Usuario - " + usuarioActual.getNombre());
+		if (lblSaludoUsuario != null) {
+			lblSaludoUsuario.setText("Hola, " + usuarioActual.getNombre());
+		}
+		PantallaCatalogo.setUsuarioActual(usuarioActual);
+		JOptionPane.showMessageDialog(this, "Perfil actualizado correctamente.",
+				"Perfil actualizado", JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	private void guardarFotoPerfil(File origen, String dni) {
+		if (dni == null) {
+			return;
+		}
+		String dniLimpio = dni.trim().toUpperCase();
+		eliminarFotoPerfil(dniLimpio);
+
+		String nombreOrig = origen.getName();
+		int punto = nombreOrig.lastIndexOf('.');
+		String ext = (punto >= 0) ? nombreOrig.substring(punto).toLowerCase() : ".png";
+
+		File carpeta = new File("resources/images/perfiles");
+		if (!carpeta.exists()) {
+			carpeta.mkdirs();
+		}
+		File destino = new File(carpeta, dniLimpio + ext);
+		try {
+			Files.copy(origen.toPath(), destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException ex) {
+			JOptionPane.showMessageDialog(this,
+					"Los datos se guardaron, pero no se pudo actualizar la foto de perfil: " + ex.getMessage(),
+					"Aviso", JOptionPane.WARNING_MESSAGE);
+		}
 	}
 
 	private void eliminarCuentaActual() {
@@ -330,9 +463,28 @@ public class PantallaUsuario extends JFrame {
 					nav.setBackground(SIDEBAR_FONDO);
 				}
 				boton.setBackground(COLOR_PRIMARIO);
+				recargarDatosDesdeBD();
 				cardLayout.show(contenido, boton.getName());
 			});
 		}
+	}
+
+	private void recargarDatosDesdeBD() {
+		misSolicitudes.clear();
+		misSolicitudes.addAll(cargarMisSolicitudesBD());
+		if (modeloSolicitudes != null) {
+			modeloSolicitudes.fireTableDataChanged();
+		}
+
+		actualizarHistorialAdopciones();
+
+		misCitas.clear();
+		misCitas.addAll(cargarMisCitasBD());
+		if (modeloCitas != null) {
+			modeloCitas.fireTableDataChanged();
+		}
+
+		actualizarResumenKPIs();
 	}
 
 	private List<SolicitudAdopcion> cargarMisSolicitudesBD() {

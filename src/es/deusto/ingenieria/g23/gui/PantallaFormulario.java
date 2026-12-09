@@ -77,8 +77,10 @@ public class PantallaFormulario extends JFrame {
 			if (usuarioActual.getApellidos() != null) {
 				campoApellidos.setText(usuarioActual.getApellidos());
 			}
-			if (usuarioActual.getDni() != null) {
+			if (usuarioActual.getDni() != null && !usuarioActual.getDni().trim().isEmpty()) {
 				campoDni.setText(usuarioActual.getDni());
+				campoDni.setEditable(false);
+				campoDni.setEnabled(false);
 			}
 			if (usuarioActual.getEmail() != null) {
 				campoEmail.setText(usuarioActual.getEmail());

@@ -664,12 +664,30 @@ public class PantallaAdministracion extends JFrame {
 		JComboBox<EstadoAnimal> comboEstado = new JComboBox<>(EstadoAnimal.values());
 		comboEstado.setSelectedItem(seleccionado.getEstado());
 
+		final java.io.File[] fotoSeleccionada = new java.io.File[1];
+		JTextField txtRutaFoto = new JTextField("Sin cambios");
+		txtRutaFoto.setEditable(false);
+		JButton btnElegirFoto = new JButton("Seleccionar foto...");
+		btnElegirFoto.addActionListener(e -> {
+			javax.swing.JFileChooser chooser = new javax.swing.JFileChooser("resources/images");
+			chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
+					"Imágenes (png, jpg, jpeg, gif)", "png", "jpg", "jpeg", "gif"));
+			if (chooser.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
+				fotoSeleccionada[0] = chooser.getSelectedFile();
+				txtRutaFoto.setText(fotoSeleccionada[0].getName());
+			}
+		});
+		JPanel panelFoto = new JPanel(new BorderLayout(5, 0));
+		panelFoto.add(txtRutaFoto, BorderLayout.CENTER);
+		panelFoto.add(btnElegirFoto, BorderLayout.EAST);
+
 		JComponent[] campos = new JComponent[] {
 				new JLabel("Nombre:"), txtNombre,
 				new JLabel("Especie:"), comboEspecie,
 				new JLabel("Raza:"), txtRaza,
 				new JLabel("Fecha de nacimiento (dd/MM/yyyy):"), crearPanelFechaNacimiento(txtFechaNac),
-				new JLabel("Estado:"), comboEstado
+				new JLabel("Estado:"), comboEstado,
+				new JLabel("Foto principal (opcional):"), panelFoto
 		};
 
 		int opcion = mostrarDialogoAnimalFlat(campos, "Editar Animal (" + seleccionado.getId() + ")");
@@ -691,6 +709,11 @@ public class PantallaAdministracion extends JFrame {
 			seleccionado.setRaza(txtRaza.getText().trim());
 			seleccionado.setFechaNacimiento(fechaNac);
 			seleccionado.setEstado((EstadoAnimal) comboEstado.getSelectedItem());
+
+			if (fotoSeleccionada[0] != null && fotoSeleccionada[0].exists()) {
+				guardarFotoConCodigo(fotoSeleccionada[0], seleccionado.getId());
+				seleccionado.cargarFotosAutomaticamente();
+			}
 
 			if (gestorBD.modificarAnimal(seleccionado, null)) {
 				modeloAnimales.fireTableDataChanged();
