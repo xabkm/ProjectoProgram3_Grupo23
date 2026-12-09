@@ -412,10 +412,13 @@ public class PantallaCatalogo extends JFrame {
 					JLabel lblImagen = new JLabel();
 					lblImagen.setHorizontalAlignment(JLabel.CENTER);
 
-					String rutaImagen = "resources/images/" + a.getId() + ".png";
-					java.io.File archivoImagen = new java.io.File(rutaImagen);
+					String rutaImagen = null;
+					if (a.getRutasFotos() != null && !a.getRutasFotos().isEmpty()) {
+						rutaImagen = a.getRutasFotos().get(0);
+					}
+					java.io.File archivoImagen = (rutaImagen != null) ? new java.io.File(rutaImagen) : null;
 
-					if (archivoImagen.exists()) {
+					if (archivoImagen != null && archivoImagen.exists()) {
 						ImageIcon iconoOriginal = new ImageIcon(rutaImagen);
 						Image imagenEscalada = iconoOriginal.getImage().getScaledInstance(220, 170, Image.SCALE_SMOOTH);
 						lblImagen.setIcon(new ImageIcon(imagenEscalada));

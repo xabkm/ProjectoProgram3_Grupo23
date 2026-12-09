@@ -3,10 +3,16 @@ package es.deusto.ingenieria.g23.gui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyAdapter;
@@ -35,8 +41,10 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.border.Border;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
 
 import es.deusto.ingenieria.g23.domain.CategoriaProducto;
 import es.deusto.ingenieria.g23.domain.Inventario;
@@ -51,7 +59,34 @@ public class PanelInventario extends JPanel {
 	private static final long serialVersionUID = 1L;
 
 	private static final String todas = "Todas las categorías";
-	private static final Font fuente_boton = new Font("Arial", Font.BOLD, 12);
+
+	private static final Color FONDO_GENERAL = new Color(0xF4, 0xF6, 0xF8);
+	private static final Color FONDO_TARJETA = Color.WHITE;
+	private static final Color COLOR_PRIMARIO = new Color(0x2D, 0x6A, 0x4F);
+	private static final Color COLOR_PRIMARIO_HOVER = new Color(0x40, 0x91, 0x6C);
+	private static final Color TEXTO_PRINCIPAL = new Color(0x1E, 0x29, 0x3B);
+	private static final Color TEXTO_SECUNDARIO = new Color(0x64, 0x74, 0x8B);
+	private static final Color BORDE_SUAVE = new Color(0xE2, 0xE8, 0xF0);
+	private static final Color BOTON_SECUNDARIO = new Color(0x34, 0x49, 0x5E);
+	private static final Color BOTON_SECUNDARIO_HOVER = new Color(0x2C, 0x3E, 0x50);
+	private static final Color BOTON_ELIMINAR = new Color(0xE6, 0x39, 0x46);
+	private static final Color BOTON_ELIMINAR_HOVER = new Color(0xC1, 0x12, 0x1F);
+	private static final Color SELECCION_TABLA = new Color(0xE8, 0xF5, 0xE9);
+
+	private static Font crearFuente(int estilo, int tamanio) {
+		boolean disponible = false;
+		for (String nombre : GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()) {
+			if ("Segoe UI".equalsIgnoreCase(nombre)) {
+				disponible = true;
+				break;
+			}
+		}
+		return new Font(disponible ? "Segoe UI" : "SansSerif", estilo, tamanio);
+	}
+
+	private static final Font FUENTE_ENCABEZADO_TABLA = crearFuente(Font.BOLD, 13);
+	private static final Font FUENTE_CONTENIDO = crearFuente(Font.PLAIN, 13);
+	private static final Font fuente_boton = crearFuente(Font.BOLD, 12);
 
 	private transient Inventario inventario;
 	private ProductoTableModel modelo;
@@ -67,14 +102,15 @@ public class PanelInventario extends JPanel {
 
 	public PanelInventario(Inventario inventario) {
 		this.inventario = inventario;
-		setLayout(new BorderLayout(5, 10));
+		setLayout(new BorderLayout(0, 14));
+		setBackground(FONDO_GENERAL);
 
 		modelo = new ProductoTableModel(new ArrayList<>());
 		tabla = new JTable(modelo);
 
 		add(crearPanelSuperior(), BorderLayout.NORTH);
 		configurarTabla();
-		add(new JScrollPane(tabla), BorderLayout.CENTER);
+		add(crearScrollTabla(tabla), BorderLayout.CENTER);
 		add(crearPanelBotones(), BorderLayout.SOUTH);
 
 		aplicarFiltros();
@@ -88,9 +124,11 @@ public class PanelInventario extends JPanel {
 		lblNormales = crearChip(NivelStock.NORMAL);
 		lblAltos = crearChip(NivelStock.ALTO);
 		lblResumen = new JLabel();
-		lblResumen.setFont(new Font("Arial", Font.BOLD, 12));
+		lblResumen.setFont(crearFuente(Font.BOLD, 12));
+		lblResumen.setForeground(TEXTO_PRINCIPAL);
 
 		JPanel pResumen = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+		pResumen.setOpaque(false);
 		pResumen.add(lblAgotados);
 		pResumen.add(lblBajos);
 		pResumen.add(lblNormales);
@@ -98,15 +136,35 @@ public class PanelInventario extends JPanel {
 		pResumen.add(lblResumen);
 
 		txtBuscar = new JTextField(18);
+		txtBuscar.setFont(FUENTE_CONTENIDO);
+		txtBuscar.setForeground(TEXTO_PRINCIPAL);
+		txtBuscar.setBackground(FONDO_TARJETA);
+		txtBuscar.setPreferredSize(new Dimension(220, 36));
+		txtBuscar.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createLineBorder(BORDE_SUAVE),
+				BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+
 		cmbCategoria = new JComboBox<>();
+		cmbCategoria.setFont(FUENTE_CONTENIDO);
+		cmbCategoria.setPreferredSize(new Dimension(180, 36));
 		cmbCategoria.addItem(todas);
 		for (CategoriaProducto categoria : CategoriaProducto.values()) {
 			cmbCategoria.addItem(categoria.toString());
 		}
-		chkSoloReponer = new JCheckBox("Solo lo que hay que reponer");
 
-		JPanel pFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-		pFiltros.add(new JLabel("Buscar:"));
+		chkSoloReponer = new JCheckBox("Solo lo que hay que reponer");
+		chkSoloReponer.setOpaque(false);
+		chkSoloReponer.setFont(FUENTE_CONTENIDO);
+		chkSoloReponer.setForeground(TEXTO_PRINCIPAL);
+		chkSoloReponer.setFocusPainted(false);
+
+		JLabel lblBuscar = new JLabel("Buscar:");
+		lblBuscar.setFont(crearFuente(Font.BOLD, 13));
+		lblBuscar.setForeground(TEXTO_SECUNDARIO);
+
+		JPanel pFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+		pFiltros.setOpaque(false);
+		pFiltros.add(lblBuscar);
 		pFiltros.add(txtBuscar);
 		pFiltros.add(cmbCategoria);
 		pFiltros.add(chkSoloReponer);
@@ -133,7 +191,8 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JPanel panel = new JPanel(new BorderLayout(0, 8));
+		JPanel panel = new JPanel(new BorderLayout(0, 10));
+		panel.setOpaque(false);
 		panel.add(pResumen, BorderLayout.NORTH);
 		panel.add(pFiltros, BorderLayout.CENTER);
 		return panel;
@@ -141,8 +200,33 @@ public class PanelInventario extends JPanel {
 
 	private void configurarTabla() {
 		tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		tabla.setRowHeight(26);
-		tabla.getTableHeader().setReorderingAllowed(false);
+		tabla.setRowHeight(40);
+		tabla.setFont(FUENTE_CONTENIDO);
+		tabla.setForeground(TEXTO_PRINCIPAL);
+		tabla.setBackground(FONDO_TARJETA);
+		tabla.setSelectionBackground(SELECCION_TABLA);
+		tabla.setSelectionForeground(TEXTO_PRINCIPAL);
+		tabla.setShowVerticalLines(false);
+		tabla.setShowHorizontalLines(true);
+		tabla.setGridColor(BORDE_SUAVE);
+		tabla.setIntercellSpacing(new Dimension(0, 1));
+
+		JTableHeader cabecera = tabla.getTableHeader();
+		cabecera.setPreferredSize(new Dimension(cabecera.getWidth(), 38));
+		cabecera.setFont(FUENTE_ENCABEZADO_TABLA);
+		cabecera.setBackground(new Color(0xF8, 0xFA, 0xFC));
+		cabecera.setForeground(new Color(0x47, 0x55, 0x69));
+		cabecera.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xCB, 0xD5, 0xE1)));
+		cabecera.setReorderingAllowed(false);
+
+		DefaultTableCellRenderer cabeceraRenderer = new DefaultTableCellRenderer();
+		cabeceraRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+		cabeceraRenderer.setFont(FUENTE_ENCABEZADO_TABLA);
+		cabeceraRenderer.setBackground(new Color(0xF8, 0xFA, 0xFC));
+		cabeceraRenderer.setForeground(new Color(0x47, 0x55, 0x69));
+		cabeceraRenderer.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xCB, 0xD5, 0xE1)));
+		cabecera.setDefaultRenderer(cabeceraRenderer);
+
 		configurarColumnas();
 
 		// Doble clic en una fila: corregir stock a mano
@@ -166,6 +250,14 @@ public class PanelInventario extends JPanel {
 		});
 	}
 
+	private JScrollPane crearScrollTabla(JTable t) {
+		JScrollPane scroll = new JScrollPane(t);
+		scroll.setBackground(FONDO_TARJETA);
+		scroll.getViewport().setBackground(FONDO_TARJETA);
+		scroll.setBorder(BorderFactory.createLineBorder(BORDE_SUAVE, 1));
+		return scroll;
+	}
+
 	private void configurarColumnas() {
 		int[] anchos = { 50, 210, 90, 170, 60, 60, 80, 80, 80 };
 		for (int i = 0; i < anchos.length; i++) {
@@ -178,10 +270,10 @@ public class PanelInventario extends JPanel {
 	}
 
 	private JPanel crearPanelBotones() {
-		JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 5));
+		JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+		panel.setOpaque(false);
 
-		JButton btnNuevo = new JButton("Nuevo");
-		btnNuevo.setFont(fuente_boton);
+		JButton btnNuevo = new BotonRedondeado("Nuevo", COLOR_PRIMARIO, COLOR_PRIMARIO_HOVER, 10);
 		btnNuevo.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -189,8 +281,7 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JButton btnEntrada = new JButton("Entrada (+)");
-		btnEntrada.setFont(fuente_boton);
+		JButton btnEntrada = new BotonRedondeado("Entrada (+)", COLOR_PRIMARIO, COLOR_PRIMARIO_HOVER, 10);
 		btnEntrada.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -198,8 +289,7 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JButton btnSalida = new JButton("Salida (-)");
-		btnSalida.setFont(fuente_boton);
+		JButton btnSalida = new BotonRedondeado("Salida (-)", BOTON_SECUNDARIO, BOTON_SECUNDARIO_HOVER, 10);
 		btnSalida.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -207,8 +297,7 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JButton btnFijar = new JButton("Fijar stock");
-		btnFijar.setFont(fuente_boton);
+		JButton btnFijar = new BotonRedondeado("Fijar stock", BOTON_SECUNDARIO, BOTON_SECUNDARIO_HOVER, 10);
 		btnFijar.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -216,8 +305,7 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JButton btnEditar = new JButton("Editar");
-		btnEditar.setFont(fuente_boton);
+		JButton btnEditar = new BotonRedondeado("Editar", BOTON_SECUNDARIO, BOTON_SECUNDARIO_HOVER, 10);
 		btnEditar.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -225,8 +313,7 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JButton btnEliminar = new JButton("Eliminar");
-		btnEliminar.setFont(fuente_boton);
+		JButton btnEliminar = new BotonRedondeado("Eliminar", BOTON_ELIMINAR, BOTON_ELIMINAR_HOVER, 10);
 		btnEliminar.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -234,8 +321,7 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JButton btnPedido = new JButton("Generar pedido");
-		btnPedido.setFont(fuente_boton);
+		JButton btnPedido = new BotonRedondeado("Generar pedido", BOTON_SECUNDARIO, BOTON_SECUNDARIO_HOVER, 10);
 		btnPedido.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -243,8 +329,7 @@ public class PanelInventario extends JPanel {
 			}
 		});
 
-		JButton btnHistorial = new JButton("Historial");
-		btnHistorial.setFont(fuente_boton);
+		JButton btnHistorial = new BotonRedondeado("Historial", BOTON_SECUNDARIO, BOTON_SECUNDARIO_HOVER, 10);
 		btnHistorial.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -268,26 +353,39 @@ public class PanelInventario extends JPanel {
 		JLabel chip = new JLabel(nivel.toString());
 		chip.setOpaque(true);
 		chip.setBackground(colorDe(nivel));
+		chip.setForeground(colorTextoDe(nivel));
 		chip.setFont(fuente_boton);
 
-		Border linea = BorderFactory.createLineBorder(Color.GRAY);
-		Border relleno = BorderFactory.createEmptyBorder(4, 10, 4, 10);
+		Border linea = BorderFactory.createLineBorder(BORDE_SUAVE);
+		Border relleno = BorderFactory.createEmptyBorder(5, 10, 5, 10);
 		chip.setBorder(BorderFactory.createCompoundBorder(linea, relleno));
 		return chip;
 	}
 
 	// Colores de la tabla según el nivel de stock
-	
 	static Color colorDe(NivelStock nivel) {
 		switch (nivel) {
 		case AGOTADO:
-			return new Color(239, 154, 154);
+			return new Color(0xFE, 0xE2, 0xE2);
 		case BAJO:
-			return new Color(255, 204, 128);
+			return new Color(0xFE, 0xF9, 0xC3);
 		case NORMAL:
-			return new Color(255, 245, 157);
+			return new Color(0xE0, 0xF2, 0xFE);
 		default:
-			return new Color(165, 214, 167);
+			return new Color(0xDC, 0xFC, 0xE7);
+		}
+	}
+
+	static Color colorTextoDe(NivelStock nivel) {
+		switch (nivel) {
+		case AGOTADO:
+			return new Color(0x99, 0x1B, 0x1B);
+		case BAJO:
+			return new Color(0x85, 0x4D, 0x0E);
+		case NORMAL:
+			return new Color(0x07, 0x59, 0x85);
+		default:
+			return new Color(0x16, 0x65, 0x34);
 		}
 	}
 
@@ -691,14 +789,61 @@ public class PanelInventario extends JPanel {
 				nivel = (NivelStock) value;
 			}
 			setHorizontalAlignment(JLabel.CENTER);
+			setFont(fuente_boton);
 			if (isSelected) {
 				c.setBackground(table.getSelectionBackground());
 				c.setForeground(table.getSelectionForeground());
 			} else if (nivel != null) {
 				c.setBackground(colorDe(nivel));
-				c.setForeground(Color.BLACK);
+				c.setForeground(colorTextoDe(nivel));
 			}
 			return c;
+		}
+	}
+
+	private class BotonRedondeado extends JButton {
+		private static final long serialVersionUID = 1L;
+		private final Color colorNormal;
+		private final Color colorHover;
+		private final int radio;
+
+		BotonRedondeado(String texto, Color normal, Color hover, int radio) {
+			super(texto);
+			this.colorNormal = normal;
+			this.colorHover = hover;
+			this.radio = radio;
+			setFont(fuente_boton);
+			setForeground(Color.WHITE);
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			setFocusPainted(false);
+			setBorderPainted(false);
+			setContentAreaFilled(false);
+			setOpaque(false);
+			setMargin(new Insets(8, 12, 8, 12));
+			addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseEntered(MouseEvent e) {
+					setBackground(colorHover);
+					repaint();
+				}
+
+				@Override
+				public void mouseExited(MouseEvent e) {
+					setBackground(colorNormal);
+					repaint();
+				}
+			});
+			setBackground(colorNormal);
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(getBackground());
+			g2.fillRoundRect(0, 0, getWidth(), getHeight(), radio, radio);
+			g2.dispose();
+			super.paintComponent(g);
 		}
 	}
 

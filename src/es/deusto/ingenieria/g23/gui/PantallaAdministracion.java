@@ -427,12 +427,25 @@ public class PantallaAdministracion extends JFrame {
 		}
 
 		java.io.File destino = new java.io.File(carpeta, codigoAnimal + ext);
+		java.util.regex.Pattern patron = java.util.regex.Pattern.compile(
+				"^" + java.util.regex.Pattern.quote(codigoAnimal.trim()) + "(?:[_-]?\\d{1,2})?\\.(?:png|jpe?g|gif)$",
+				java.util.regex.Pattern.CASE_INSENSITIVE);
+		java.io.File[] existentes = carpeta.listFiles();
+		if (existentes != null) {
+			for (java.io.File f : existentes) {
+				if (f.isFile() && patron.matcher(f.getName()).matches() && !f.toPath().toAbsolutePath().normalize().equals(origen.toPath().toAbsolutePath().normalize())) {
+					f.delete();
+				}
+			}
+		}
 		try {
-			java.nio.file.Files.copy(
-					origen.toPath(),
-					destino.toPath(),
-					java.nio.file.StandardCopyOption.REPLACE_EXISTING
-			);
+			if (!origen.toPath().toAbsolutePath().normalize().equals(destino.toPath().toAbsolutePath().normalize())) {
+				java.nio.file.Files.copy(
+						origen.toPath(),
+						destino.toPath(),
+						java.nio.file.StandardCopyOption.REPLACE_EXISTING
+				);
+			}
 		} catch (java.io.IOException ex) {
 			JOptionPane.showMessageDialog(
 					this,
