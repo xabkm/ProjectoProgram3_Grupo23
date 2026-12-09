@@ -70,7 +70,7 @@ public class PantallaDetalleAnimal extends JFrame {
 
         // Cabecera en la parte norte
         JPanel panelNorte = new JPanel(new BorderLayout());
-        panelNorte.setBackground(new Color(38, 50, 56));
+        panelNorte.setBackground(Color.ORANGE.darker());
         panelNorte.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
 
         JButton btnAtras = new JButton("Atrás");

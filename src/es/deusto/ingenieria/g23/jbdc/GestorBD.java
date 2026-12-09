@@ -832,36 +832,8 @@ public class GestorBD {
     }
     
     // DATOS
-    // mocks animal IAG Gemini (los mismos que estan en la clase PantallaAdministracion)
+    // mocks (los mismos que estan en la clase PantallaAdministracion)
     public static List<Animal> cargarAnimalesPrueba() {
-    	/*
-        List<String> fotosPruebaToby = new ArrayList<>();
-        fotosPruebaToby.add("resources/images/A001.png");
-        fotosPruebaToby.add("resources/images/A0012.png");
-        List<String> fotosPruebaLuna = new ArrayList<>();
-        fotosPruebaLuna.add("resources/images/A002.png");
-        fotosPruebaLuna.add("resources/images/A0022.png");
-        fotosPruebaLuna.add("resources/images/A0023.png");
-        List<String> fotosPruebaMax = new ArrayList<>();
-        fotosPruebaMax.add("resources/images/A003.png");
-        fotosPruebaMax.add("resources/images/max1.png");
-        fotosPruebaMax.add("resources/images/max2.png");
-        List<String> fotosPruebaKivi = new ArrayList<>();
-        fotosPruebaKivi.add("resources/images/A004.png");
-        fotosPruebaKivi.add("resources/images/A0041.png");
-        List<String> fotosPruebaCoco = new ArrayList<>();
-        fotosPruebaCoco.add("resources/images/A005.png");
-        fotosPruebaCoco.add("resources/images/A0051.png");
-        List<String> fotosPruebaAnubis = new ArrayList<>();
-        fotosPruebaAnubis.add("resources/images/A006.png");
-        fotosPruebaAnubis.add("resources/images/A0061.png");
-        List<String> fotosPruebaTito = new ArrayList<>();
-        fotosPruebaTito.add("resources/images/A007.png");
-        fotosPruebaTito.add("resources/images/A0071.png");
-        List<String> fotosPruebaCalamardo = new ArrayList<>();
-        fotosPruebaCalamardo.add("resources/images/A008.png");
-        fotosPruebaCalamardo.add("resources/images/A0081.png");
-     */
         List<Animal> mocks = new ArrayList<>();
 
         mocks.add(new Animal("A001", "Toby", Especie.PERRO, "Mestizo", LocalDate.of(2022, 5, 10), EstadoAnimal.DISPONIBLE, "Es un perro miedoso", true, true, null));
