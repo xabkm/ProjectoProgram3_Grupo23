@@ -191,6 +191,8 @@ public class GestorBD {
         }
     }
 
+    //IAG (herramienta: Antigravity)
+    //SIN CAMBIOS
     public boolean modificarPasswordUsuario(String dni, String nuevaPassword) {
         String sql = "UPDATE PERSONA SET PASSWORD = ? WHERE DNI = ?";
         try (Connection con = conectar()) {
@@ -468,6 +470,8 @@ public class GestorBD {
         }
     }
 
+    //IAG (herramienta: Antigravity)
+    //SIN CAMBIOS
     private void asegurarTablasAcogidaYApadrinamiento(Connection con) throws SQLException {
         try (Statement stmt = con.createStatement()) {
             stmt.execute("CREATE TABLE IF NOT EXISTS ACOGIDA ("

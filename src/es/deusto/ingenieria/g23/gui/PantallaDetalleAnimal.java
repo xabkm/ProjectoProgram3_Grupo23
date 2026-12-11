@@ -238,6 +238,8 @@ public class PantallaDetalleAnimal extends JFrame {
             }
         });
 
+        //IAG (herramienta: Antigravity)
+        //ADAPTADO (integración de botones y lógica de acogida y apadrinamiento junto al botón de adopción existente)
         btnAcogida.addActionListener(e -> solicitarAcogida());
         btnApadrinar.addActionListener(e -> solicitarApadrinamiento());
     }

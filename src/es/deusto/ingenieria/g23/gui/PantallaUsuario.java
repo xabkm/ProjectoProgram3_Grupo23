@@ -205,6 +205,8 @@ public class PantallaUsuario extends JFrame {
 		navegacion.add(btnCitas);
 		sidebar.add(navegacion, BorderLayout.CENTER);
 
+		//IAG (herramienta: Antigravity)
+		//ADAPTADO (añadido botón de configuración con engranaje, edición de perfil y borrado de cuenta)
 		JPanel pieSidebar = new JPanel(new BorderLayout(8, 0));
 		pieSidebar.setOpaque(false);
 		pieSidebar.setBorder(BorderFactory.createEmptyBorder(14, 8, 4, 4));
@@ -513,6 +515,8 @@ public class PantallaUsuario extends JFrame {
 		return resultado;
 	}
 
+	//IAG (herramienta: Antigravity)
+	//SIN CAMBIOS
 	private List<SolicitudAdopcion> cargarHistorialAdopciones() {
 		List<SolicitudAdopcion> resultado = new ArrayList<>();
 		for (SolicitudAdopcion s : misSolicitudes) {

@@ -423,6 +423,8 @@ public class PantallaAdministracion extends JFrame {
 		}
 	}
 
+	//IAG (herramienta: Antigravity)
+	//ADAPTADO (eliminación previa de fotos antiguas con el mismo código antes de copiar la nueva)
 	private void guardarFotoConCodigo(java.io.File origen, String codigoAnimal) {
 		String nombreOrig = origen.getName();
 		int punto = nombreOrig.lastIndexOf('.');
@@ -463,6 +465,8 @@ public class PantallaAdministracion extends JFrame {
 		}
 	}
 
+	//IAG (herramienta: Antigravity)
+	//SIN CAMBIOS
 	private JPanel crearPanelFechaNacimiento(JTextField txtFechaNac) {
 		JPanel panelFecha = new JPanel(new BorderLayout(5, 0));
 		JButton btnCalendario = new JButton("Calendario");
