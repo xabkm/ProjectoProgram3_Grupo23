@@ -41,9 +41,8 @@ public class Persona implements Serializable {
     public String getApellidos() {return apellidos;	}
 	public void setApellidos(String apellidos) {this.apellidos = apellidos;	}
 
-	public ArrayList getAnimales_adoptados() {return animales_adoptados;}
-	public void setAnimales_adoptados(ArrayList animales_adoptados) {this.animales_adoptados = animales_adoptados;
-	}
+
+	
 	
 	public String getNombreCompleto() {
 		if (apellidos == null) {
