@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -49,10 +50,12 @@ import javax.swing.table.JTableHeader;
 import es.deusto.ingenieria.g23.domain.CategoriaProducto;
 import es.deusto.ingenieria.g23.domain.Inventario;
 import es.deusto.ingenieria.g23.domain.InventarioException;
+import es.deusto.ingenieria.g23.domain.LineaPedido;
 import es.deusto.ingenieria.g23.domain.MovimientoStock;
 import es.deusto.ingenieria.g23.domain.NivelStock;
 import es.deusto.ingenieria.g23.domain.Pedido;
 import es.deusto.ingenieria.g23.domain.Producto;
+import es.deusto.ingenieria.g23.jbdc.GestorBD;
 
 public class PanelInventario extends JPanel {
 
@@ -96,8 +99,12 @@ public class PanelInventario extends JPanel {
 	private JCheckBox chkSoloReponer;
 	private JLabel lblAgotados, lblBajos, lblNormales, lblAltos, lblResumen;
 
+	private static final Locale ESPANA = Locale.forLanguageTag("es-ES"); // para escribir los euros como 1,75
+	private transient GestorBD gestorBD; // si es null, el inventario es de prueba y no se guarda
+
 	public PanelInventario() {
-		this(Inventario.conDatosDePrueba());
+		this(new Inventario(new GestorBD().getProductos(), new GestorBD().getMovimientosStock()));
+		gestorBD = new GestorBD(); // a partir de aquí, cada cambio se guarda en la base de datos
 	}
 
 	public PanelInventario(Inventario inventario) {
@@ -421,7 +428,7 @@ public class PanelInventario extends JPanel {
 			textoProductos = "producto";
 		}
 
-		double valorTotal = Math.round(inventario.getValorTotal() * 100.0) / 100.0;
+		String valorTotal = String.format(ESPANA, "%.2f", inventario.getValorTotal());
 		lblResumen.setText("   Valor del almacén: " + valorTotal + " €   |   Por reponer: " + aReponer + " "
 				+ textoProductos);
 	}
@@ -493,12 +500,14 @@ public class PanelInventario extends JPanel {
 				return;
 			}
 			try {
+				int movimientosAntes = inventario.getHistorial().size();
 				Producto nuevo = inventario.anadirProducto(txtNombre.getText(),
 						(CategoriaProducto) cmbCat.getSelectedItem(), txtUnidad.getText(),
 						leerEntero(txtStock.getText(), "Stock inicial"),
 						leerEntero(txtMinimo.getText(), "Stock mínimo"),
 						leerEntero(txtMaximo.getText(), "Stock máximo"),
 						leerDecimal(txtPrecio.getText(), "Precio por unidad"));
+				guardarEnBD(List.of(nuevo), true, movimientosAntes);
 				quitarFiltros();
 				aplicarFiltros();
 				seleccionarEnTabla(nuevo);
@@ -521,7 +530,7 @@ public class PanelInventario extends JPanel {
 		JTextField txtUnidad = new JTextField(producto.getUnidad());
 		JTextField txtMinimo = new JTextField(String.valueOf(producto.getStockMinimo()));
 		JTextField txtMaximo = new JTextField(String.valueOf(producto.getStockMaximo()));
-		JTextField txtPrecio = new JTextField(String.valueOf(producto.getPrecioUnitario()));
+		JTextField txtPrecio = new JTextField(String.format(ESPANA, "%.2f", producto.getPrecioUnitario()));
 
 		JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
 		formulario.add(new JLabel("Nombre:"));
@@ -549,6 +558,7 @@ public class PanelInventario extends JPanel {
 						leerEntero(txtMinimo.getText(), "Stock mínimo"),
 						leerEntero(txtMaximo.getText(), "Stock máximo"),
 						leerDecimal(txtPrecio.getText(), "Precio por unidad"));
+				guardarEnBD(List.of(producto), false, inventario.getHistorial().size());
 				aplicarFiltros();
 				return;
 			} catch (InventarioException ex) {
@@ -590,11 +600,13 @@ public class PanelInventario extends JPanel {
 			}
 			try {
 				int cantidad = leerEntero(txtCantidad.getText(), "Cantidad");
+				int movimientosAntes = inventario.getHistorial().size();
 				if (entrada) {
 					inventario.entradaStock(producto.getId(), cantidad, txtMotivo.getText());
 				} else {
 					inventario.salidaStock(producto.getId(), cantidad, txtMotivo.getText());
 				}
+				guardarEnBD(List.of(producto), false, movimientosAntes);
 				aplicarFiltros();
 				return;
 			} catch (InventarioException ex) {
@@ -627,8 +639,10 @@ public class PanelInventario extends JPanel {
 				return;
 			}
 			try {
+				int movimientosAntes = inventario.getHistorial().size();
 				inventario.fijarStock(producto.getId(), leerEntero(txtStock.getText(), "Stock real"),
 						txtMotivo.getText());
+				guardarEnBD(List.of(producto), false, movimientosAntes);
 				aplicarFiltros();
 				return;
 			} catch (InventarioException ex) {
@@ -646,6 +660,11 @@ public class PanelInventario extends JPanel {
 				"¿Seguro que quieres eliminar '" + producto.getNombre() + "' del inventario?", "Confirmar",
 				JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 		if (confirmacion != JOptionPane.YES_OPTION) {
+			return;
+		}
+		if (gestorBD != null && !gestorBD.eliminarProducto(producto.getId())) {
+			JOptionPane.showMessageDialog(this, "Error al eliminar el producto de la base de datos.",
+					"Error de BBDD", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 		try {
@@ -677,7 +696,13 @@ public class PanelInventario extends JPanel {
 					JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opciones, opciones[2]);
 			if (eleccion == 0) {
 				try {
+					int movimientosAntes = inventario.getHistorial().size();
 					inventario.recibirPedido(pedido);
+					List<Producto> recibidos = new ArrayList<>();
+					for (LineaPedido linea : pedido.getLineas()) {
+						recibidos.add(linea.getProducto());
+					}
+					guardarEnBD(recibidos, false, movimientosAntes);
 					aplicarFiltros();
 					JOptionPane.showMessageDialog(this, "Pedido recibido: el stock se ha actualizado.",
 							"Pedido de reposición", JOptionPane.INFORMATION_MESSAGE);
@@ -746,6 +771,31 @@ public class PanelInventario extends JPanel {
 	}
 
 	// ======================= Utilidades =======================
+
+	
+	// Guarda en la base de datos los productos que han cambiado (nuevos o modificados) y los movimientos
+	// que se acaban de apuntar en el historial (movimientosAntes = cuántos había antes de hacer el cambio)
+	private void guardarEnBD(List<Producto> productos, boolean sonNuevos, int movimientosAntes) {
+		if (gestorBD == null) {
+			return;
+		}
+		boolean todoBien = true;
+		for (Producto p : productos) {
+			if (sonNuevos) {
+				todoBien &= gestorBD.insertarProducto(p);
+			} else {
+				todoBien &= gestorBD.modificarProducto(p);
+			}
+		}
+		List<MovimientoStock> historial = inventario.getHistorial();
+		for (int i = historial.size() - movimientosAntes - 1; i >= 0; i--) { // del más antiguo al más nuevo
+			todoBien &= gestorBD.insertarMovimientoStock(historial.get(i));
+		}
+		if (!todoBien) {
+			JOptionPane.showMessageDialog(this, "Error al guardar el cambio en la base de datos.",
+					"Error de BBDD", JOptionPane.ERROR_MESSAGE);
+		}
+	}
 
 	private void mostrarError(String mensaje) {
 		JOptionPane.showMessageDialog(this, mensaje, "Error en el inventario", JOptionPane.ERROR_MESSAGE);
