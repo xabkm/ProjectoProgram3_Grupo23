@@ -55,7 +55,7 @@ import es.deusto.ingenieria.g23.domain.MovimientoStock;
 import es.deusto.ingenieria.g23.domain.NivelStock;
 import es.deusto.ingenieria.g23.domain.Pedido;
 import es.deusto.ingenieria.g23.domain.Producto;
-import es.deusto.ingenieria.g23.jbdc.GestorBD;
+import es.deusto.ingenieria.g23.db.GestorBD;
 
 public class PanelInventario extends JPanel {
 

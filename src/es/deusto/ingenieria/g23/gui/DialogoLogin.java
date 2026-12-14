@@ -18,7 +18,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
 import es.deusto.ingenieria.g23.domain.Persona;
-import es.deusto.ingenieria.g23.jbdc.GestorBD;
+import es.deusto.ingenieria.g23.db.GestorBD;
 
 //IAG (herramienta: GitHub Copilot)
 public class DialogoLogin extends JDialog {

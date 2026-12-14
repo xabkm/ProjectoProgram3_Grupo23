@@ -2,7 +2,7 @@ package es.deusto.ingenieria.g23.main;
 
 import javax.swing.SwingUtilities;
 import es.deusto.ingenieria.g23.gui.PantallaCatalogo;
-import es.deusto.ingenieria.g23.jbdc.GestorBD;
+import es.deusto.ingenieria.g23.db.GestorBD;
 
 public class Main {
 

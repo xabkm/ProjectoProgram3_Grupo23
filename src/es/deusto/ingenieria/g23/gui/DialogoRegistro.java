@@ -24,7 +24,7 @@ import javax.swing.JTextField;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import es.deusto.ingenieria.g23.domain.Usuario;
-import es.deusto.ingenieria.g23.jbdc.GestorBD;
+import es.deusto.ingenieria.g23.db.GestorBD;
 
 //IAG (herramienta: GitHub Copilot)
 public class DialogoRegistro extends JDialog {

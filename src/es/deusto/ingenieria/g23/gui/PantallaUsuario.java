@@ -68,7 +68,7 @@ import es.deusto.ingenieria.g23.domain.Persona;
 import es.deusto.ingenieria.g23.domain.SolicitudAdopcion;
 import es.deusto.ingenieria.g23.domain.TipoCita;
 import es.deusto.ingenieria.g23.domain.Usuario;
-import es.deusto.ingenieria.g23.jbdc.GestorBD;
+import es.deusto.ingenieria.g23.db.GestorBD;
 
 public class PantallaUsuario extends JFrame {
 

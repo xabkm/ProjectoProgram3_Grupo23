@@ -37,7 +37,7 @@ import es.deusto.ingenieria.g23.domain.Apadrinamiento;
 import es.deusto.ingenieria.g23.domain.Especie;
 import es.deusto.ingenieria.g23.domain.EstadoAnimal;
 import es.deusto.ingenieria.g23.domain.Persona;
-import es.deusto.ingenieria.g23.jbdc.GestorBD;
+import es.deusto.ingenieria.g23.db.GestorBD;
 
 public class PantallaDetalleAnimal extends JFrame {
     private static final long serialVersionUID = 1L;
