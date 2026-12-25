@@ -676,10 +676,41 @@ public class PanelInventario extends JPanel {
 	}
 
 	private void generarPedido() {
-		Pedido pedido = inventario.generarPedidoReposicion();
-		if (pedido.isVacio()) {
+		if (inventario.getProductosAReponer().isEmpty()) {
 			JOptionPane.showMessageDialog(this,
 					"Todos los productos están por encima de su stock mínimo.\nNo hace falta pedir nada.",
+					"Pedido de reposición", JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+
+		String entrada = JOptionPane.showInputDialog(this,
+				"Presupuesto máximo en € (déjalo vacío para pedir todo lo necesario):",
+				"Presupuesto del pedido", JOptionPane.QUESTION_MESSAGE);
+		if (entrada == null) {
+			return;
+		}
+
+		Pedido pedido;
+		String textoPresupuesto = entrada.trim().replace(",", ".");
+		if (textoPresupuesto.isEmpty()) {
+			pedido = inventario.generarPedidoReposicion();
+		} else {
+			try {
+				float presupuesto = Float.parseFloat(textoPresupuesto);
+				if (presupuesto < 0) {
+					mostrarError("El presupuesto no puede ser negativo.");
+					return;
+				}
+				pedido = inventario.generarPedidoReposicionConPresupuesto(presupuesto);
+			} catch (NumberFormatException ex) {
+				mostrarError("El presupuesto debe ser un número válido (por ejemplo, 150 o 120.50).");
+				return;
+			}
+		}
+
+		if (pedido.isVacio()) {
+			JOptionPane.showMessageDialog(this,
+					"El presupuesto indicado no alcanza para completar la reposición de ningún producto.",
 					"Pedido de reposición", JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
