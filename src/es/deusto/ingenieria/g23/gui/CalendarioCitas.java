@@ -31,7 +31,8 @@ import es.deusto.ingenieria.g23.domain.EstadoCita;
 import es.deusto.ingenieria.g23.domain.Persona;
 import es.deusto.ingenieria.g23.domain.TipoCita;
 import es.deusto.ingenieria.g23.db.GestorBD;
-
+import java.util.ArrayList;
+import java.util.List;
 
 public class CalendarioCitas extends JPanel{
 
@@ -115,24 +116,54 @@ public class CalendarioCitas extends JPanel{
 			panelCita.add(new JLabel("Selecciona la hora:"));
 			panelCita.add(comboHoraCita);
 			
-			
+			//IAG(Gemini) para ayudar en como hacerlo y arreglar cosas
 			int opcion = JOptionPane.showConfirmDialog(this,panelCita, "Tipo de Cita", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 			if (opcion == JOptionPane.OK_OPTION) {
 				tipoCitaSeleccion = (TipoCita) comboTipoCita.getSelectedItem();
 				horaCitaSeleccion = (LocalTime) comboHoraCita.getSelectedItem();
 				
 				if (gestorBD != null && animal != null && persona != null) {
-					LocalDateTime fechaHoraCita = fechaSeleccionada.atTime(horaCitaSeleccion);					CitaAgenda cita = new CitaAgenda(
-							idCita(),
-							fechaHoraCita, 
-							tipoCitaSeleccion, 
-							animal, 
-							persona,
-							EstadoCita.PENDIENTE
-					);
-							
-				gestorBD.insertarCita(cita);
-				}
+					LocalDateTime fechaHoraCita = fechaSeleccionada.atTime(horaCitaSeleccion);
+					List<CitaAgenda> citasExistentes = (gestorBD != null) ? gestorBD.getCitas() : new ArrayList<>();
+
+					if (estaOcupado(citasExistentes, fechaHoraCita)) {
+						LocalDateTime huecoLibre = buscarPrimerHuecoLibre(
+								citasExistentes, fechaHoraCita, fechaSeleccionada.plusDays(30));
+
+						if (huecoLibre == null) {
+							JOptionPane.showMessageDialog(this,
+									"No hay huecos libres en los próximos 30 días.",
+									"Agenda completa", JOptionPane.WARNING_MESSAGE);
+							return;
+						}
+
+						int aceptarHueco = JOptionPane.showConfirmDialog(this,
+								"La hora elegida (" + fechaSeleccionada + " a las " + horaCitaSeleccion + ") ya está ocupada.\n"
+										+ "El primer hueco libre es el " + huecoLibre.toLocalDate()
+										+ " a las " + huecoLibre.toLocalTime() + ".\n¿Quieres reservar ese hueco?",
+								"Hueco alternativo", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+
+						if (aceptarHueco != JOptionPane.YES_OPTION) {
+							return;
+						}
+
+						fechaSeleccionada = huecoLibre.toLocalDate();
+						horaCitaSeleccion = huecoLibre.toLocalTime();
+						fechaHoraCita = huecoLibre;
+					}
+
+					if (gestorBD != null && animal != null && persona != null) {
+						CitaAgenda cita = new CitaAgenda(
+								idCita(),
+								fechaHoraCita,
+								tipoCitaSeleccion,
+								animal,
+								persona,
+								EstadoCita.PENDIENTE
+						);
+
+						gestorBD.insertarCita(cita);
+					}};
 				
 				String seleccion = null;
 				switch (tipoCitaSeleccion) {
@@ -192,6 +223,43 @@ public class CalendarioCitas extends JPanel{
 		return "C" + (id + 1);
 	}
 	
+	private LocalDateTime buscarPrimerHuecoLibre(List<CitaAgenda> citasExistentes,
+			 LocalDateTime fechaHoraActual,
+			 LocalDate fechaLimite) {
+
+		if (!estaOcupado(citasExistentes, fechaHoraActual)) {
+			return fechaHoraActual;
+
+		} else if (fechaHoraActual.toLocalDate().isAfter(fechaLimite)) {
+			return null;
+			// recursividad si esta ocupado se mira el siguiente hueco
+			} else {
+			LocalDateTime siguienteHueco = calcularSiguienteTramo(fechaHoraActual);
+			return buscarPrimerHuecoLibre(citasExistentes, siguienteHueco, fechaLimite);
+		}
+	}
+
+	private boolean estaOcupado(List<CitaAgenda> citasExistentes, LocalDateTime fechaHora) {
+		for (CitaAgenda cita : citasExistentes) {
+			if (cita.getFechaHora() != null
+					&& cita.getEstado() != EstadoCita.CANCELADA
+					&& cita.getFechaHora().equals(fechaHora)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private LocalDateTime calcularSiguienteTramo(LocalDateTime fechaHora) {
+		LocalTime hora = fechaHora.toLocalTime();
+		if (hora.isBefore(LocalTime.of(9, 0))) {
+			return fechaHora.toLocalDate().atTime(9, 0);
+		} else if (hora.isBefore(LocalTime.of(18, 30))) {
+			return fechaHora.plusMinutes(30);
+		} else {
+			return fechaHora.toLocalDate().plusDays(1).atTime(9, 0);
+		}
+	}
 	//IAG(Gemini) sin modificar(solo cambiar nombre de variables)
     private void actualizarCalendario() {
     	pnlDias.removeAll();
