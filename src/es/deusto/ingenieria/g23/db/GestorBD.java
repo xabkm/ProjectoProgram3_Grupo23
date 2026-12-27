@@ -213,7 +213,8 @@ public class GestorBD {
             return false;
         }
     }
-    	
+    // IAG (herramienta :antigravity)
+    //sin cambios
     public boolean eliminarPersona(String dni) {
         if (dni == null) {
             return false;
