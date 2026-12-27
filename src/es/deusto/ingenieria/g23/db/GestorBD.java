@@ -215,10 +215,50 @@ public class GestorBD {
     }
     	
     public boolean eliminarPersona(String dni) {
-        String sql = "DELETE FROM PERSONA WHERE DNI = ?";
-        try (Connection con = conectar(); PreparedStatement pstmt = con.prepareStatement(sql)) {
-        	pstmt.setString(1, dni);
-            return pstmt.executeUpdate() > 0;
+        if (dni == null) {
+            return false;
+        }
+        String sqlLiberarSolicitudes = "UPDATE ANIMAL SET ESTADO = ?, DNI_ADOPTANTE = NULL "
+                + "WHERE ID_ANIMAL IN (SELECT ID_ANIMAL FROM SOLICITUD_ADOPCION WHERE DNI_SOLICITANTE = ? AND ESTADO = ?) "
+                + "AND ESTADO = ?";
+        String sqlLiberarAcogidas = "UPDATE ANIMAL SET ESTADO = ?, DNI_ADOPTANTE = NULL "
+                + "WHERE ESTADO = ? AND (DNI_ADOPTANTE = ? "
+                + "OR ID_ANIMAL IN (SELECT ID_ANIMAL FROM ACOGIDA WHERE DNI_PERSONA = ?))";
+        String sqlBorrarPersona = "DELETE FROM PERSONA WHERE DNI = ?";
+
+        try (Connection con = conectar()) {
+            con.setAutoCommit(false);
+            try {
+                asegurarTablasAcogidaYApadrinamiento(con);
+
+                try (PreparedStatement pstmtSol = con.prepareStatement(sqlLiberarSolicitudes)) {
+                    pstmtSol.setString(1, EstadoAnimal.DISPONIBLE.name());
+                    pstmtSol.setString(2, dni);
+                    pstmtSol.setString(3, EstadoSolicitud.PENDIENTE.name());
+                    pstmtSol.setString(4, EstadoAnimal.ADOPTADO.name());
+                    pstmtSol.executeUpdate();
+                }
+
+                try (PreparedStatement pstmtAco = con.prepareStatement(sqlLiberarAcogidas)) {
+                    pstmtAco.setString(1, EstadoAnimal.DISPONIBLE.name());
+                    pstmtAco.setString(2, EstadoAnimal.EN_ACOGIDA.name());
+                    pstmtAco.setString(3, dni);
+                    pstmtAco.setString(4, dni);
+                    pstmtAco.executeUpdate();
+                }
+
+                int filasBorradas;
+                try (PreparedStatement pstmtDel = con.prepareStatement(sqlBorrarPersona)) {
+                    pstmtDel.setString(1, dni);
+                    filasBorradas = pstmtDel.executeUpdate();
+                }
+
+                con.commit();
+                return filasBorradas > 0;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             System.err.format("[DB] Error al eliminar persona: %s\n", e.getMessage());
             return false;

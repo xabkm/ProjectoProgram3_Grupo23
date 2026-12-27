@@ -25,6 +25,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -62,6 +63,7 @@ import javax.swing.table.TableRowSorter;
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.CitaAgenda;
 import es.deusto.ingenieria.g23.domain.Especie;
+import es.deusto.ingenieria.g23.domain.EstadoAnimal;
 import es.deusto.ingenieria.g23.domain.EstadoCita;
 import es.deusto.ingenieria.g23.domain.EstadoSolicitud;
 import es.deusto.ingenieria.g23.domain.Persona;
@@ -164,7 +166,7 @@ public class PantallaUsuario extends JFrame {
 		activarNavegacion(botonesNav, cardLayout, contenido);
 		add(sidebar, BorderLayout.WEST);
 		add(contenido, BorderLayout.CENTER);
-		actualizarResumenKPIs();
+		actualizarCuantas();
 	}
 
 	private JPanel crearSidebar() {
@@ -392,6 +394,7 @@ public class PantallaUsuario extends JFrame {
 		if (gestorBD.eliminarPersona(usuarioActual.getDni())) {
 			eliminarFotoPerfil(usuarioActual.getDni());
 			PantallaCatalogo.setUsuarioActual(null);
+			PantallaCatalogo.refrescarCatalogoSiAbierto();
 			JOptionPane.showMessageDialog(
 					this,
 					"Tu cuenta ha sido eliminada correctamente.",
@@ -486,7 +489,7 @@ public class PantallaUsuario extends JFrame {
 			modeloCitas.fireTableDataChanged();
 		}
 
-		actualizarResumenKPIs();
+		actualizarCuantas();
 	}
 
 	private List<SolicitudAdopcion> cargarMisSolicitudesBD() {
@@ -576,7 +579,7 @@ public class PantallaUsuario extends JFrame {
 		resumen.add(crearTarjetaKPI("ADOPCIONES CUMPLIDAS", "0", new Color(0x16, 0x65, 0x34), "ADOPCIONES_CUMPLIDAS"));
 		resumen.add(crearTarjetaKPI("MIS SOLICITUDES", "0", TEXTO_PRINCIPAL, "TOTAL_SOLICITUDES"));
 		resumen.add(crearTarjetaKPI("PENDIENTES", "0", new Color(0x85, 0x4D, 0x0E), "SOLICITUDES_PENDIENTES"));
-		resumen.add(crearTarjetaKPI("MIS CITAS", "0", new Color(0x1D, 0x4E, 0xD8), "TOTAL_CITAS"));
+		resumen.add(crearTarjetaKPI("CITAS PENDIENTES", "0", new Color(0x1D, 0x4E, 0xD8), "CITAS_PENDIENTES"));
 
 		JPanel barraFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
 		barraFiltros.setOpaque(false);
@@ -659,11 +662,17 @@ public class PantallaUsuario extends JFrame {
 		return tarjeta;
 	}
 
-	private void actualizarResumenKPIs() {
+	private void actualizarCuantas() {
 		int pendientes = 0;
 		for (SolicitudAdopcion s : misSolicitudes) {
 			if (s.getEstado() == EstadoSolicitud.PENDIENTE) {
 				pendientes++;
+			}
+		}
+		int citasPendientes = 0;
+		for (CitaAgenda c : misCitas) {
+			if (c.getEstado() == EstadoCita.PENDIENTE) {
+				citasPendientes++;
 			}
 		}
 		if (etiquetasKPI.containsKey("ADOPCIONES_CUMPLIDAS")) {
@@ -675,8 +684,8 @@ public class PantallaUsuario extends JFrame {
 		if (etiquetasKPI.containsKey("SOLICITUDES_PENDIENTES")) {
 			etiquetasKPI.get("SOLICITUDES_PENDIENTES").setText(String.valueOf(pendientes));
 		}
-		if (etiquetasKPI.containsKey("TOTAL_CITAS")) {
-			etiquetasKPI.get("TOTAL_CITAS").setText(String.valueOf(misCitas.size()));
+		if (etiquetasKPI.containsKey("CITAS_PENDIENTES")) {
+			etiquetasKPI.get("CITAS_PENDIENTES").setText(String.valueOf(citasPendientes));
 		}
 	}
 
@@ -773,14 +782,29 @@ public class PantallaUsuario extends JFrame {
 
 	private void retirarSolicitud(int fila) {
 		SolicitudAdopcion seleccionada = misSolicitudes.get(fila);
+		if (seleccionada.getEstado() != EstadoSolicitud.PENDIENTE) {
+			JOptionPane.showMessageDialog(this,
+					"Solo se pueden retirar solicitudes en estado pendiente.",
+					"Acción no permitida", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+
 		int conf = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres cancelar tu solicitud?",
 				"Confirmar", JOptionPane.YES_NO_OPTION);
 		if (conf == JOptionPane.YES_OPTION) {
 			if (gestorBD.borrarSolicitud(seleccionada.getId())) {
+				Animal animal = seleccionada.getAnimal();
+				if (animal != null && animal.getEstado() == EstadoAnimal.ADOPTADO) {
+					animal.setEstado(EstadoAnimal.DISPONIBLE);
+					gestorBD.modificarAnimal(animal, null);
+					PantallaCatalogo.refrescarCatalogoSiAbierto();
+				}
 				misSolicitudes.remove(fila);
 				modeloSolicitudes.fireTableDataChanged();
 				actualizarHistorialAdopciones();
-				actualizarResumenKPIs();
+				actualizarCuantas();
+				JOptionPane.showMessageDialog(this, "Solicitud retirada correctamente.",
+						"Solicitud retirada", JOptionPane.INFORMATION_MESSAGE);
 			} else {
 				JOptionPane.showMessageDialog(this, "Error al eliminar la solicitud de la base de datos.",
 						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
@@ -849,6 +873,9 @@ public class PantallaUsuario extends JFrame {
 					} else {
 						c.setBackground(Color.WHITE);
 					}
+				} else {
+					c.setBackground(FONDO_TARJETA);
+					c.setForeground(TEXTO_PRINCIPAL);
 				}
 				return c;
 			}
@@ -859,26 +886,84 @@ public class PantallaUsuario extends JFrame {
 		return panel;
 	}
 
+	private String formatearFechaHoraCita(LocalDateTime fechaHora) {
+		if (fechaHora == null) {
+			return "Sin fecha";
+		}
+		return fechaHora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'a las' HH:mm"));
+	}
+
+	private String formatearTipoCita(TipoCita tipo) {
+		if (tipo == null) {
+			return "Sin especificar";
+		}
+		switch (tipo) {
+		case VETERINARIO:
+			return "Veterinario";
+		case ENTREVISTA_ADOPCION:
+			return "Entrevista de adopción";
+		case PASEO:
+			return "Paseo";
+		case VISITA_PADRINO:
+			return "Visita al padrino";
+		case OTRO:
+		default:
+			return "Otro";
+		}
+	}
+
 	private void detallesCita(int fila) {
 		CitaAgenda selec = misCitas.get(fila);
-		JOptionPane.showMessageDialog(this,
-				"Acude a tu cita en la sede de la asociación 10 minutos antes del " + selec.getFechaHora()
-						+ " para la " + selec.getTipoCita() + ".\nNo olvides traer tu DNI.",
-				"Información", JOptionPane.INFORMATION_MESSAGE);
+		String fechaTexto = formatearFechaHoraCita(selec.getFechaHora());
+		String tipoTexto = formatearTipoCita(selec.getTipoCita());
+		String animalTexto = (selec.getAnimal() != null) ? selec.getAnimal().getNombre() : "Sin asignar";
+
+		String avisoEstado;
+		if (selec.getEstado() == EstadoCita.CANCELADA) {
+			avisoEstado = "Esta cita fue cancelada.";
+		} else if (selec.getEstado() == EstadoCita.ATENDIDA) {
+			avisoEstado = "Esta cita ya ha sido atendida.";
+		} else {
+			avisoEstado = "Acude a la sede de la asociación 10 minutos antes.\nNo olvides traer tu DNI.";
+		}
+
+		String mensaje = "ID de Cita: " + selec.getId()
+				+ "\nAnimal: " + animalTexto
+				+ "\nTipo: " + tipoTexto
+				+ "\nFecha y hora: " + fechaTexto
+				+ "\nEstado: " + selec.getEstado()
+				+ "\n\n" + avisoEstado;
+
+		JOptionPane.showMessageDialog(this, mensaje, "Detalles de la Cita", JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	private void cancelarCita(int fila) {
 		CitaAgenda seleccionado = misCitas.get(fila);
+		if (seleccionado.getEstado() == EstadoCita.CANCELADA) {
+			JOptionPane.showMessageDialog(this, "Esta cita ya está cancelada.",
+					"Aviso", JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		if (seleccionado.getEstado() == EstadoCita.ATENDIDA) {
+			JOptionPane.showMessageDialog(this, "No se puede cancelar una cita que ya ha sido atendida.",
+					"Acción no permitida", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+
+		String fechaTexto = formatearFechaHoraCita(seleccionado.getFechaHora());
+		String tipoTexto = formatearTipoCita(seleccionado.getTipoCita());
 		int pregunta = JOptionPane.showConfirmDialog(this,
-				"¿Deseas cancelar la cita del día " + seleccionado.getFechaHora() + " para " + seleccionado.getTipoCita() + "?",
+				"¿Deseas cancelar la cita del " + fechaTexto + " (" + tipoTexto + ")?",
 				"Confirmar cancelación", JOptionPane.YES_NO_OPTION);
 		if (pregunta == JOptionPane.YES_OPTION) {
+			EstadoCita estadoAnterior = seleccionado.getEstado();
 			seleccionado.setEstado(EstadoCita.CANCELADA);
 			if (gestorBD.modificarCita(seleccionado)) {
 				modeloCitas.fireTableDataChanged();
-				actualizarResumenKPIs();
+				actualizarCuantas();
 				JOptionPane.showMessageDialog(this, "Cita cancelada.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
 			} else {
+				seleccionado.setEstado(estadoAnterior);
 				JOptionPane.showMessageDialog(this, "Error al cancelar la cita en la base de datos.",
 						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
 			}
