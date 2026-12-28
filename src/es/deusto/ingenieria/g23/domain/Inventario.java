@@ -188,85 +188,38 @@ public class Inventario {
 			return new Pedido(LocalDateTime.now(), new ArrayList<>());
 		}
 
-		List<LineaPedido> candidatas = new ArrayList<>();
-		for (Producto p : getProductosAReponer()) {
-			if (p.getCantidadParaCompletar() > 0) {
-				candidatas.add(new LineaPedido(p, p.getCantidadParaCompletar()));
-			}
-		}
-
-		List<LineaPedido> pedidoActual = new ArrayList<>();
-		List<LineaPedido> mejorPedido = new ArrayList<>();
-
-		buscarMejorPedido(candidatas, 0, presupuesto, 0.0, pedidoActual, mejorPedido);
-
-		return new Pedido(LocalDateTime.now(), mejorPedido);
+		List<LineaPedido> candidatas = new ArrayList<>(generarPedidoReposicion().getLineas());
+		List<LineaPedido> elegidas = new ArrayList<>();
+		rellenarPedido(candidatas, presupuesto, elegidas);
+		return new Pedido(LocalDateTime.now(), elegidas);
 	}
 
-	private void buscarMejorPedido(List<LineaPedido> candidatas,
-									 int indiceInicio,
-									 double presupuesto,
-									 double gastoActual,
-									 List<LineaPedido> pedidoActual,
-									 List<LineaPedido> mejorPedido) {
-
-		
-		if (gastoActual > presupuesto + 0.001) {
-			return;
-		}
-		if (esMejorPedido(pedidoActual, mejorPedido)) {
-			mejorPedido.clear();
-			mejorPedido.addAll(pedidoActual);
-		}
-		if (indiceInicio >= candidatas.size()) {
-			return;
-		}
-		
-		// Recursividad
-		for (int i = indiceInicio; i < candidatas.size(); i++) {
-			LineaPedido linea = candidatas.get(i);
-
-			// Se comprueba que la línea no esté ya en el pedido actual y quepa en el presupuesto
-			if (!pedidoActual.contains(linea) && gastoActual + linea.getSubtotal() <= presupuesto + 0.001) {
-				// Se añade la línea al pedido actual
-				pedidoActual.add(linea);
-
-				
-				buscarMejorPedido(candidatas, i + 1, presupuesto, gastoActual + linea.getSubtotal(),
-						pedidoActual, mejorPedido);
-
-				
-				pedidoActual.remove(linea);
+	
+	// Mete en el pedido el producto más urgente que se pueda pagar y se llama a sí mismo
+	// (recursividad) con el dinero que queda. Termina cuando ya no se puede pagar ninguno más.
+	private void rellenarPedido(List<LineaPedido> candidatas, double dinero, List<LineaPedido> elegidas) {
+		LineaPedido mejor = null;
+		for (LineaPedido linea : candidatas) {
+			boolean sePuedePagar = linea.getSubtotal() <= dinero + 0.001;
+			if (sePuedePagar && (mejor == null || esMasUrgente(linea, mejor))) {
+				mejor = linea;
 			}
 		}
+		if (mejor == null) {
+			return;
+		}
+		elegidas.add(mejor);
+		candidatas.remove(mejor);
+		rellenarPedido(candidatas, dinero - mejor.getSubtotal(), elegidas);
 	}
 
-	private boolean esMejorPedido(List<LineaPedido> actual, List<LineaPedido> mejor) {
-		int agotadosActual = 0;
-		double totalActual = 0;
-		for (LineaPedido linea : actual) {
-			if (linea.getProducto().getNivel() == NivelStock.AGOTADO) {
-				agotadosActual++;
-			}
-			totalActual += linea.getSubtotal();
+	
+	// Primero van los productos agotados. Si los dos están igual, va antes el más barato.
+	private boolean esMasUrgente(LineaPedido a, LineaPedido b) {
+		if (a.getProducto().getNivel() != b.getProducto().getNivel()) {
+			return a.getProducto().getNivel() == NivelStock.AGOTADO;
 		}
-
-		int agotadosMejor = 0;
-		double totalMejor = 0;
-		for (LineaPedido linea : mejor) {
-			if (linea.getProducto().getNivel() == NivelStock.AGOTADO) {
-				agotadosMejor++;
-			}
-			totalMejor += linea.getSubtotal();
-		}
-
-		if (agotadosActual != agotadosMejor) {
-			return agotadosActual > agotadosMejor;
-		}
-		if (actual.size() != mejor.size()) {
-			return actual.size() > mejor.size();
-		}
-		return totalActual > totalMejor;
+		return a.getSubtotal() < b.getSubtotal();
 	}
 	/** Da por llegado un pedido: suma al stock todas sus líneas. Si alguna no cabe, no se cambia nada. */
 	public void recibirPedido(Pedido pedido) throws InventarioException {
