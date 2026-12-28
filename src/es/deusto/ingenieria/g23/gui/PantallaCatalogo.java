@@ -242,6 +242,7 @@ public class PantallaCatalogo extends JFrame {
 				});
 
 				recargarAnimales();
+				new CarruselFotosEspera(this, animales);
 			}
 
 			public void recargarAnimales() {
