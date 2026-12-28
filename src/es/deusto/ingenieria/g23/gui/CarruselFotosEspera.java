@@ -4,7 +4,9 @@ import java.awt.AWTEvent;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.Toolkit;
@@ -125,12 +127,20 @@ public class CarruselFotosEspera extends JPanel implements Runnable {
         add(lblBanner, BorderLayout.NORTH);
 
         // foto del animal
+        JPanel panelFotoCentro = new JPanel(new GridBagLayout());
+        panelFotoCentro.setBackground(new Color(24, 32, 48));
+        
         lblFoto = new JLabel("", SwingConstants.CENTER);
         lblFoto.setOpaque(true);
-        lblFoto.setBackground(new Color(45, 58, 82));
+        lblFoto.setBackground(Color.WHITE);
         lblFoto.setForeground(Color.WHITE);
         lblFoto.setFont(new Font("SansSerif", Font.BOLD, 28));
-        add(lblFoto, BorderLayout.CENTER);
+        lblFoto.setPreferredSize(new Dimension(360, 360));
+        lblFoto.setMinimumSize(new Dimension(360, 360));
+        lblFoto.setMaximumSize(new Dimension(360, 360));
+        
+        panelFotoCentro.add(lblFoto);
+        add(panelFotoCentro, BorderLayout.CENTER);
 
         
         // informacion del animal + aviso de salida
@@ -185,9 +195,11 @@ public class CarruselFotosEspera extends JPanel implements Runnable {
                 imagenParaMostrar = imagenActual.getScaledInstance(nuevoW, nuevoH, Image.SCALE_SMOOTH);
             }
 
+            lblFoto.setBackground(Color.white);
             lblFoto.setIcon(new ImageIcon(imagenParaMostrar));
             lblFoto.setText(null);
-            lblFoto.setBorder(BorderFactory.createLineBorder(Color.WHITE, 6));
+
+
         } else {
             lblFoto.setIcon(null);
             lblFoto.setBorder(null);
