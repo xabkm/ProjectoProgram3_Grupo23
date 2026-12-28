@@ -203,7 +203,11 @@ public class CarruselFotosEspera extends JPanel implements Runnable {
         } else {
             lblFoto.setIcon(null);
             lblFoto.setBorder(null);
-            lblFoto.setText((animalActual != null) ? animalActual.getNombre() : "Refugio de Animales");
+            if (animalActual != null) {
+                lblFoto.setText(animalActual.getNombre());
+            } else {
+                lblFoto.setText("Refugio de Animales");
+            }        
         }
 
         if (animalActual != null) {
@@ -223,8 +227,7 @@ public class CarruselFotosEspera extends JPanel implements Runnable {
             panelFicha.setVisible(false);
         }
 
-        revalidate();
-        repaint();
+        
     }
 
     public synchronized void registrarActividad() {
