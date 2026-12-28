@@ -28,6 +28,8 @@ import javax.swing.SwingUtilities;
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.EstadoAnimal;
 
+// IAG gemini
+
 public class CarruselFotosEspera extends JPanel implements Runnable {
 
     private static final long serialVersionUID = 1L;
