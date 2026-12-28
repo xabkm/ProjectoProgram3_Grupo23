@@ -641,6 +641,144 @@ public class GestorBD {
         return "AP" + (max + 1);
     }
     
+    //IAG (herramienta: Antigrabity)
+     //sin cambios
+    public List<Acogida> getAcogidasPorDni(String dniPersona) {
+        List<Acogida> acogidas = new ArrayList<>();
+        if (dniPersona == null) {
+            return acogidas;
+        }
+        String sql = "SELECT * FROM ACOGIDA WHERE DNI_PERSONA = ? ORDER BY FECHA_INICIO DESC";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, dniPersona);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        Acogida acogida = new Acogida(
+                                rs.getString("ID_ACOGIDA"),
+                                Especie.valueOf(rs.getString("ESPECIE")),
+                                LocalDate.parse(rs.getString("FECHA_INICIO")),
+                                EstadoAnimal.valueOf(rs.getString("ESTADO"))
+                        );
+                        acogida.setAnimal(this.getAnimalPorId(rs.getString("ID_ANIMAL")));
+                        acogidas.add(acogida);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar acogidas: %s\n", e.getMessage());
+        }
+        return acogidas;
+    }
+
+    public boolean finalizarAcogida(String idAcogida) {
+        if (idAcogida == null) {
+            return false;
+        }
+        String sqlBuscar = "SELECT ID_ANIMAL FROM ACOGIDA WHERE ID_ACOGIDA = ?";
+        String sqlActualizarAcogida = "UPDATE ACOGIDA SET ESTADO = ? WHERE ID_ACOGIDA = ?";
+        String sqlLiberarAnimal = "UPDATE ANIMAL SET ESTADO = ?, DNI_ADOPTANTE = NULL WHERE ID_ANIMAL = ? AND ESTADO = ?";
+        try (Connection con = conectar()) {
+            con.setAutoCommit(false);
+            try {
+                asegurarTablasAcogidaYApadrinamiento(con);
+                String idAnimal = null;
+                try (PreparedStatement pstmt = con.prepareStatement(sqlBuscar)) {
+                    pstmt.setString(1, idAcogida);
+                    try (ResultSet rs = pstmt.executeQuery()) {
+                        if (rs.next()) {
+                            idAnimal = rs.getString("ID_ANIMAL");
+                        }
+                    }
+                }
+                if (idAnimal == null) {
+                    con.rollback();
+                    return false;
+                }
+                try (PreparedStatement pstmt = con.prepareStatement(sqlActualizarAcogida)) {
+                    pstmt.setString(1, EstadoAnimal.DISPONIBLE.name());
+                    pstmt.setString(2, idAcogida);
+                    pstmt.executeUpdate();
+                }
+                try (PreparedStatement pstmt = con.prepareStatement(sqlLiberarAnimal)) {
+                    pstmt.setString(1, EstadoAnimal.DISPONIBLE.name());
+                    pstmt.setString(2, idAnimal);
+                    pstmt.setString(3, EstadoAnimal.EN_ACOGIDA.name());
+                    pstmt.executeUpdate();
+                }
+                con.commit();
+                return true;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al finalizar acogida: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public List<Apadrinamiento> getApadrinamientosPorDni(String dniPersona) {
+        List<Apadrinamiento> lista = new ArrayList<>();
+        if (dniPersona == null) {
+            return lista;
+        }
+        String sql = "SELECT * FROM APADRINAMIENTO WHERE DNI_PERSONA = ? ORDER BY FECHA_INICIO DESC";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, dniPersona);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    Persona padrino = this.getPersonaPorDni(dniPersona);
+                    while (rs.next()) {
+                        Animal animal = this.getAnimalPorId(rs.getString("ID_ANIMAL"));
+                        Apadrinamiento ap = new Apadrinamiento(
+                                rs.getString("ID_APADRINAMIENTO"),
+                                animal,
+                                padrino,
+                                rs.getDouble("CUOTA_MENSUAL"),
+                                LocalDate.parse(rs.getString("FECHA_INICIO"))
+                        );
+                        lista.add(ap);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar apadrinamientos: %s\n", e.getMessage());
+        }
+        return lista;
+    }
+
+    public boolean modificarCuotaApadrinamiento(String idApadrinamiento, double nuevaCuota) {
+        String sql = "UPDATE APADRINAMIENTO SET CUOTA_MENSUAL = ? WHERE ID_APADRINAMIENTO = ?";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setDouble(1, nuevaCuota);
+                pstmt.setString(2, idApadrinamiento);
+                return pstmt.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al modificar cuota de apadrinamiento: %s\n", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean borrarApadrinamiento(String idApadrinamiento) {
+        String sql = "DELETE FROM APADRINAMIENTO WHERE ID_APADRINAMIENTO = ?";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+                pstmt.setString(1, idApadrinamiento);
+                return pstmt.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al borrar apadrinamiento: %s\n", e.getMessage());
+            return false;
+        }
+    }
+    
     // IAG Gemini(los ha creado partiendo del codigo anterior)
     // Getters
     public List<Animal> getAnimales() {
