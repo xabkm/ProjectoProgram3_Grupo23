@@ -221,7 +221,7 @@ public class Inventario {
 		}
 		return a.getSubtotal() < b.getSubtotal();
 	}
-	/** Da por llegado un pedido: suma al stock todas sus líneas. Si alguna no cabe, no se cambia nada. */
+	// Da por llegado un pedido: suma al stock todas sus líneas. Si alguna no cabe, no se cambia nada. 
 	public void recibirPedido(Pedido pedido) throws InventarioException {
 		for (LineaPedido linea : pedido.getLineas()) {
 			Producto p = linea.getProducto();
@@ -243,7 +243,7 @@ public class Inventario {
 
 	// ---------- Datos de ejemplo ----------
 
-	/** Inventario con productos de ejemplo para arrancar la aplicación. */
+	// Inventario con productos de ejemplo para arrancar la aplicación. 
 	public static Inventario conDatosDePrueba() {
 		Inventario inventario = new Inventario();
 		try {
