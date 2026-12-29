@@ -919,19 +919,24 @@ public class PantallaAdministracion extends JFrame {
 		cabecera.add(titulo, BorderLayout.WEST);
 		cabecera.add(lblResumenApadrinamientos, BorderLayout.EAST);
 
-		modeloApadrinamientos = new ApadrinamientoTableModel(listaApadrinamientos);
+		modeloApadrinamientos = new ApadrinamientoTableModel(listaApadrinamientos, true);
 		tablaApadrinamientos = new JTable(modeloApadrinamientos);
 		tablaApadrinamientos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		tablaApadrinamientos.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 		tablaApadrinamientos.getColumnModel().getColumn(0).setPreferredWidth(65);
-		tablaApadrinamientos.getColumnModel().getColumn(6).setMinWidth(115);
-		tablaApadrinamientos.getColumnModel().getColumn(6).setMaxWidth(130);
-		tablaApadrinamientos.getColumnModel().getColumn(6).setCellRenderer(
+		
+		int colEditar = modeloApadrinamientos.getColumnaEditar();
+		int colCancelar = modeloApadrinamientos.getColumnaCancelar();
+		
+		tablaApadrinamientos.getColumnModel().getColumn(colEditar).setMinWidth(115);
+		tablaApadrinamientos.getColumnModel().getColumn(colEditar).setMaxWidth(130);
+		tablaApadrinamientos.getColumnModel().getColumn(colEditar).setCellRenderer(
 				crearRendererBoton("Editar cuota", BOTON_EDITAR, BOTON_EDITAR_HOVER));
-		tablaApadrinamientos.getColumnModel().getColumn(7).setMinWidth(105);
-		tablaApadrinamientos.getColumnModel().getColumn(7).setMaxWidth(120);
-		tablaApadrinamientos.getColumnModel().getColumn(7).setCellRenderer(
+		tablaApadrinamientos.getColumnModel().getColumn(colCancelar).setMinWidth(105);
+		tablaApadrinamientos.getColumnModel().getColumn(colCancelar).setMaxWidth(120);
+		tablaApadrinamientos.getColumnModel().getColumn(colCancelar).setCellRenderer(
 				crearRendererBoton("Cancelar", BOTON_ELIMINAR, BOTON_ELIMINAR_HOVER));
+		
 		estilizarTabla(tablaApadrinamientos);
 
 		tablaApadrinamientos.addMouseListener(new MouseAdapter() {
@@ -940,9 +945,9 @@ public class PantallaAdministracion extends JFrame {
 				int columnaClic = tablaApadrinamientos.columnAtPoint(e.getPoint());
 				int filaClic = tablaApadrinamientos.rowAtPoint(e.getPoint());
 				if (filaClic != -1) {
-					if (columnaClic == 5) {
+					if (columnaClic == colEditar) {
 						editarCuotaApadrinamiento(filaClic);
-					} else if (columnaClic == 6) {
+					} else if (columnaClic == colCancelar) {
 						cancelarApadrinamiento(filaClic);
 					}
 				}
@@ -1216,58 +1221,6 @@ public class PantallaAdministracion extends JFrame {
 	}
 
 	
-	private static class ApadrinamientoTableModel extends AbstractTableModel {
-		private static final long serialVersionUID = 1L;
-		private static final String[] COLUMNAS = {
-				"ID", "Animal", "Especie", "Padrino", "Cuota Mensual", "Fecha Inicio", "Editar Cuota", "Cancelar"
-		};
-		private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-		private final List<Apadrinamiento> apadrinamientos;
-
-		ApadrinamientoTableModel(List<Apadrinamiento> apadrinamientos) {
-			this.apadrinamientos = apadrinamientos;
-		}
-
-		public int getRowCount() {
-			return apadrinamientos.size();
-		}
-
-		
-		public int getColumnCount() {
-			return COLUMNAS.length;
-		}
-
-		
-		public String getColumnName(int column) {
-			return COLUMNAS[column];
-		}
-
-		
-		public Object getValueAt(int rowIndex, int columnIndex) {
-			Apadrinamiento ap = apadrinamientos.get(rowIndex);
-			Animal animal = ap.getAnimal();
-			Persona padrino = ap.getPadrino(); // Si en tu clase se llama getPersona() o getUsuario(), cámbialo aquí
-			switch (columnIndex) {
-			case 0:
-				return ap.getId();
-			case 1:
-				return (animal != null) ? animal.getNombre() : "Sin asignar";
-			case 2:
-				return (animal != null && animal.getEspecie() != null) ? animal.getEspecie() : "Sin asignar";
-			case 3:
-				return (padrino != null) ? padrino.getNombre() + " " + padrino.getApellidos() : "Sin asignar";
-			case 4:
-				return String.format(Locale.forLanguageTag("es-ES"), "%.2f €/mes", ap.getCuotaMensual());
-			case 5:
-				return (ap.getFechaInicio() != null) ? ap.getFechaInicio().format(formatoFecha) : "Sin fecha";
-			case 6:
-			case 7:
-				return "";
-			default:
-				return null;
-			}
-		}
-	}
 	
 	//IAG (herramienta: GitHub Copilot)
 	private class BotonRedondeado extends JButton {

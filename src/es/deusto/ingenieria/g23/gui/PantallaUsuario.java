@@ -1324,56 +1324,7 @@ public class PantallaUsuario extends JFrame {
 		}
 	}
 
-	private static class ApadrinamientoTableModel extends AbstractTableModel {
-		private static final long serialVersionUID = 1L;
-		private static final String[] COLUMNAS = {
-				"ID", "Animal", "Especie", "Cuota Mensual", "Fecha Inicio", "Editar Cuota", "Cancelar"
-		};
-		private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-		private final List<Apadrinamiento> apadrinamientos;
-
-		ApadrinamientoTableModel(List<Apadrinamiento> apadrinamientos) {
-			this.apadrinamientos = apadrinamientos;
-		}
-
-		@Override
-		public int getRowCount() {
-			return apadrinamientos.size();
-		}
-
-		@Override
-		public int getColumnCount() {
-			return COLUMNAS.length;
-		}
-
-		@Override
-		public String getColumnName(int column) {
-			return COLUMNAS[column];
-		}
-
-		@Override
-		public Object getValueAt(int rowIndex, int columnIndex) {
-			Apadrinamiento ap = apadrinamientos.get(rowIndex);
-			Animal animal = ap.getAnimal();
-			switch (columnIndex) {
-			case 0:
-				return ap.getId();
-			case 1:
-				return (animal != null) ? animal.getNombre() : "Sin asignar";
-			case 2:
-				return (animal != null && animal.getEspecie() != null) ? animal.getEspecie() : "Sin asignar";
-			case 3:
-				return String.format(Locale.forLanguageTag("es-ES"), "%.2f €/mes", ap.getCuotaMensual());
-			case 4:
-				return (ap.getFechaInicio() != null) ? ap.getFechaInicio().format(formatoFecha) : "Sin fecha";
-			case 5:
-			case 6:
-				return "";
-			default:
-				return null;
-			}
-		}
-	}
+	
 
 	private void estilizarTabla(JTable tabla) {
 		tabla.setRowHeight(40);
