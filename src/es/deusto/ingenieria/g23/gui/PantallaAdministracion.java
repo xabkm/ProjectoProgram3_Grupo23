@@ -20,6 +20,7 @@ import java.awt.event.MouseEvent;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -38,11 +39,13 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
+import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableRowSorter;
 
 import es.deusto.ingenieria.g23.domain.Administrador;
 import es.deusto.ingenieria.g23.domain.Animal;
+import es.deusto.ingenieria.g23.domain.Apadrinamiento;
 import es.deusto.ingenieria.g23.domain.CitaAgenda;
 import es.deusto.ingenieria.g23.domain.Especie;
 import es.deusto.ingenieria.g23.domain.EstadoAnimal;
@@ -108,6 +111,12 @@ public class PantallaAdministracion extends JFrame {
 	private JTextField campoBusquedaAnimales;
 	private JComboBox<String> filtroEstadoAnimales;
 
+	
+	private JLabel lblResumenApadrinamientos;
+	private ApadrinamientoTableModel modeloApadrinamientos;
+	private JTable tablaApadrinamientos;
+	private List<Apadrinamiento> listaApadrinamientos;
+	
 	//IAG (herramienta: GitHub Copilot)
 	@SuppressWarnings("this-escape")
 	public PantallaAdministracion(Persona usuario) {
@@ -123,6 +132,7 @@ public class PantallaAdministracion extends JFrame {
 		this.listaAnimales = gestorBD.getAnimales();
 		this.listaSolicitudes = gestorBD.getSolicitudes();
 		this.listaCitas = gestorBD.getCitas();
+		this.listaApadrinamientos = gestorBD.getApadrinamientos();
 
 		setTitle("Panel de Administración - Usuario: " + adminActual.getNombre());
 		setSize(1100, 700);
@@ -141,6 +151,7 @@ public class PantallaAdministracion extends JFrame {
 		contenido.add(crearPanelAdopciones(), "SOLICITUDES");
 		contenido.add(crearPanelAgenda(), "CITAS");
 		contenido.add(new PanelInventario(), "INVENTARIO");
+		contenido.add(crearPanelApadrinamientos(), "APADRINAMIENTOS");
 
 		java.util.List<BotonRedondeado> botonesNav = new java.util.ArrayList<>();
 		for (Component c : sidebar.getComponents()) {
@@ -181,7 +192,7 @@ public class PantallaAdministracion extends JFrame {
 		sidebar.add(encabezado, BorderLayout.NORTH);
 
 		JPanel navegacion = new JPanel();
-		navegacion.setLayout(new GridLayout(4, 1, 0, 8));
+		navegacion.setLayout(new GridLayout(5, 1, 0, 8));
 		navegacion.setOpaque(false);
 		navegacion.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
 
@@ -189,18 +200,22 @@ public class PantallaAdministracion extends JFrame {
 		BotonRedondeado btnSolicitudes = new BotonRedondeado("Solicitudes de Adopción", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		BotonRedondeado btnCitas = new BotonRedondeado("Agenda de Citas", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		BotonRedondeado btnInventario = new BotonRedondeado("Inventario", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
+		BotonRedondeado btnApadrinamientos = new BotonRedondeado("Apadrinamientos", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		btnAnimales.setHorizontalAlignment(SwingConstants.LEFT);
 		btnSolicitudes.setHorizontalAlignment(SwingConstants.LEFT);
 		btnCitas.setHorizontalAlignment(SwingConstants.LEFT);
 		btnInventario.setHorizontalAlignment(SwingConstants.LEFT);
+		btnApadrinamientos.setHorizontalAlignment(SwingConstants.LEFT);
 		btnAnimales.setName("ANIMALES");
 		btnSolicitudes.setName("SOLICITUDES");
 		btnCitas.setName("CITAS");
 		btnInventario.setName("INVENTARIO");
+		btnApadrinamientos.setName("APADRINAMIENTOS");
 		navegacion.add(btnAnimales);
 		navegacion.add(btnSolicitudes);
 		navegacion.add(btnCitas);
 		navegacion.add(btnInventario);
+		navegacion.add(btnApadrinamientos);
 		sidebar.add(navegacion, BorderLayout.CENTER);
 
 		JLabel usuario = new JLabel("Usuario: " + adminActual.getNombre());
@@ -887,7 +902,126 @@ public class PantallaAdministracion extends JFrame {
 			}
 		}
 	}
+	
+	private JPanel crearPanelApadrinamientos() {
+		JPanel panel = new JPanel(new BorderLayout(0, 12));
+		panel.setBackground(FONDO_TARJETA);
+		panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
+		JPanel cabecera = new JPanel(new BorderLayout());
+		cabecera.setOpaque(false);
+		JLabel titulo = new JLabel("Gestión de Apadrinamientos");
+		titulo.setFont(crearFuente(Font.BOLD, 16));
+		titulo.setForeground(TEXTO_PRINCIPAL);
+		lblResumenApadrinamientos = new JLabel();
+		lblResumenApadrinamientos.setFont(FUENTE_CONTENIDO);
+		lblResumenApadrinamientos.setForeground(TEXTO_SECUNDARIO);
+		cabecera.add(titulo, BorderLayout.WEST);
+		cabecera.add(lblResumenApadrinamientos, BorderLayout.EAST);
+
+		modeloApadrinamientos = new ApadrinamientoTableModel(listaApadrinamientos);
+		tablaApadrinamientos = new JTable(modeloApadrinamientos);
+		tablaApadrinamientos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		tablaApadrinamientos.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+		tablaApadrinamientos.getColumnModel().getColumn(0).setPreferredWidth(65);
+		tablaApadrinamientos.getColumnModel().getColumn(6).setMinWidth(115);
+		tablaApadrinamientos.getColumnModel().getColumn(6).setMaxWidth(130);
+		tablaApadrinamientos.getColumnModel().getColumn(6).setCellRenderer(
+				crearRendererBoton("Editar cuota", BOTON_EDITAR, BOTON_EDITAR_HOVER));
+		tablaApadrinamientos.getColumnModel().getColumn(7).setMinWidth(105);
+		tablaApadrinamientos.getColumnModel().getColumn(7).setMaxWidth(120);
+		tablaApadrinamientos.getColumnModel().getColumn(7).setCellRenderer(
+				crearRendererBoton("Cancelar", BOTON_ELIMINAR, BOTON_ELIMINAR_HOVER));
+		estilizarTabla(tablaApadrinamientos);
+
+		tablaApadrinamientos.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				int columnaClic = tablaApadrinamientos.columnAtPoint(e.getPoint());
+				int filaClic = tablaApadrinamientos.rowAtPoint(e.getPoint());
+				if (filaClic != -1) {
+					if (columnaClic == 5) {
+						editarCuotaApadrinamiento(filaClic);
+					} else if (columnaClic == 6) {
+						cancelarApadrinamiento(filaClic);
+					}
+				}
+			}
+		});
+
+		panel.add(cabecera, BorderLayout.NORTH);
+		panel.add(crearScrollTabla(tablaApadrinamientos), BorderLayout.CENTER);
+		return panel;
+	}
+	
+	
+	private void editarCuotaApadrinamiento(int fila) {
+		Apadrinamiento ap = listaApadrinamientos.get(fila);
+		String nombreAnimal = (ap.getAnimal() != null) ? ap.getAnimal().getNombre() : "el animal";
+		String nombrePadrino = (ap.getPadrino() != null) ? ap.getPadrino().getNombre() : "el padrino";
+		String entrada = JOptionPane.showInputDialog(this,
+				"Introduce la nueva cuota mensual (€) para " + nombreAnimal + " (Padrino: " + nombrePadrino + "):",
+				String.valueOf(ap.getCuotaMensual()));
+		if (entrada == null) {
+			return;
+		}
+		double nuevaCuota;
+		try {
+			nuevaCuota = Double.parseDouble(entrada.trim().replace(",", "."));
+			if (!Double.isFinite(nuevaCuota) || nuevaCuota <= 0) {
+				throw new NumberFormatException();
+			}
+		} catch (NumberFormatException ex) {
+			JOptionPane.showMessageDialog(this, "La cuota debe ser un número positivo (ej: 15).",
+					"Importe no válido", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (gestorBD.modificarCuotaApadrinamiento(ap.getId(), nuevaCuota)) {
+			ap.setCuotaMensual(nuevaCuota);
+			modeloApadrinamientos.fireTableDataChanged();
+			actualizarResumenApadrinamientos();
+			JOptionPane.showMessageDialog(this, "Cuota mensual actualizada correctamente.",
+					"Apadrinamiento actualizado", JOptionPane.INFORMATION_MESSAGE);
+		} else {
+			JOptionPane.showMessageDialog(this, "Error al actualizar la cuota en la base de datos.",
+					"Error de BBDD", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+	
+	private void cancelarApadrinamiento(int fila) {
+		Apadrinamiento ap = listaApadrinamientos.get(fila);
+		String nombreAnimal = (ap.getAnimal() != null) ? ap.getAnimal().getNombre() : "este animal";
+		String nombrePadrino = (ap.getPadrino() != null) ? ap.getPadrino().getNombre() : "el padrino";
+		int conf = JOptionPane.showConfirmDialog(this,
+				"¿Seguro que deseas cancelar el apadrinamiento de " + nombreAnimal + " (Padrino: " + nombrePadrino + ")?",
+				"Cancelar apadrinamiento", JOptionPane.YES_NO_OPTION);
+		if (conf != JOptionPane.YES_OPTION) {
+			return;
+		}
+		if (gestorBD.borrarApadrinamiento(ap.getId())) {
+			listaApadrinamientos.remove(fila);
+			modeloApadrinamientos.fireTableDataChanged();
+			actualizarResumenApadrinamientos();
+			JOptionPane.showMessageDialog(this, "Apadrinamiento cancelado.",
+					"Apadrinamiento cancelado", JOptionPane.INFORMATION_MESSAGE);
+		} else {
+			JOptionPane.showMessageDialog(this, "Error al cancelar el apadrinamiento en la base de datos.",
+					"Error de BBDD", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private void actualizarResumenApadrinamientos() {
+		if (lblResumenApadrinamientos != null) {
+			double cuotaTotal = 0;
+			for (Apadrinamiento ap : listaApadrinamientos) {
+				cuotaTotal += ap.getCuotaMensual();
+			}
+			lblResumenApadrinamientos.setText(String.format(Locale.forLanguageTag("es-ES"),
+					"Apadrinamientos activos: %d   |   Recaudación mensual total: %.2f €/mes",
+					listaApadrinamientos.size(), cuotaTotal));
+		}
+	}
+	
 	// Se mantiene por compatibilidad si otra pantalla todavía lo invoca
 	public static List<Animal> cargarAnimalesPrueba() {
 		return GestorBD.cargarAnimalesPrueba();
@@ -1081,6 +1215,60 @@ public class PantallaAdministracion extends JFrame {
 		};
 	}
 
+	
+	private static class ApadrinamientoTableModel extends AbstractTableModel {
+		private static final long serialVersionUID = 1L;
+		private static final String[] COLUMNAS = {
+				"ID", "Animal", "Especie", "Padrino", "Cuota Mensual", "Fecha Inicio", "Editar Cuota", "Cancelar"
+		};
+		private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+		private final List<Apadrinamiento> apadrinamientos;
+
+		ApadrinamientoTableModel(List<Apadrinamiento> apadrinamientos) {
+			this.apadrinamientos = apadrinamientos;
+		}
+
+		public int getRowCount() {
+			return apadrinamientos.size();
+		}
+
+		
+		public int getColumnCount() {
+			return COLUMNAS.length;
+		}
+
+		
+		public String getColumnName(int column) {
+			return COLUMNAS[column];
+		}
+
+		
+		public Object getValueAt(int rowIndex, int columnIndex) {
+			Apadrinamiento ap = apadrinamientos.get(rowIndex);
+			Animal animal = ap.getAnimal();
+			Persona padrino = ap.getPadrino(); // Si en tu clase se llama getPersona() o getUsuario(), cámbialo aquí
+			switch (columnIndex) {
+			case 0:
+				return ap.getId();
+			case 1:
+				return (animal != null) ? animal.getNombre() : "Sin asignar";
+			case 2:
+				return (animal != null && animal.getEspecie() != null) ? animal.getEspecie() : "Sin asignar";
+			case 3:
+				return (padrino != null) ? padrino.getNombre() + " " + padrino.getApellidos() : "Sin asignar";
+			case 4:
+				return String.format(Locale.forLanguageTag("es-ES"), "%.2f €/mes", ap.getCuotaMensual());
+			case 5:
+				return (ap.getFechaInicio() != null) ? ap.getFechaInicio().format(formatoFecha) : "Sin fecha";
+			case 6:
+			case 7:
+				return "";
+			default:
+				return null;
+			}
+		}
+	}
+	
 	//IAG (herramienta: GitHub Copilot)
 	private class BotonRedondeado extends JButton {
 		private static final long serialVersionUID = 1L;

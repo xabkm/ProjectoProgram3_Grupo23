@@ -749,6 +749,33 @@ public class GestorBD {
         }
         return lista;
     }
+    
+    public List<Apadrinamiento> getApadrinamientos() {
+    	List<Apadrinamiento> lista = new ArrayList<>();
+        String sql = "SELECT * FROM APADRINAMIENTO ORDER BY FECHA_INICIO DESC";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql);
+                 ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    Animal animal = this.getAnimalPorId(rs.getString("ID_ANIMAL"));
+                    Persona padrino = this.getPersonaPorDni(rs.getString("DNI_PERSONA"));
+                    Apadrinamiento ap = new Apadrinamiento(
+                            rs.getString("ID_APADRINAMIENTO"),
+                            animal,
+                            padrino,
+                            rs.getDouble("CUOTA_MENSUAL"),
+                            LocalDate.parse(rs.getString("FECHA_INICIO"))
+                    );
+                    lista.add(ap);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar todos los apadrinamientos: %s\n", e.getMessage());
+        }
+        return lista;
+    	
+    }
 
     public boolean modificarCuotaApadrinamiento(String idApadrinamiento, double nuevaCuota) {
         String sql = "UPDATE APADRINAMIENTO SET CUOTA_MENSUAL = ? WHERE ID_APADRINAMIENTO = ?";
