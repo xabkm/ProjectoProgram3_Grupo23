@@ -671,6 +671,31 @@ public class GestorBD {
         }
         return acogidas;
     }
+    
+    public List<Acogida> getAcogidas() {
+    	List<Acogida> acogidas = new ArrayList<>();
+        String sql = "SELECT * FROM ACOGIDA ORDER BY FECHA_AC DESC";
+        try (Connection con = conectar()) {
+            asegurarTablasAcogidaYApadrinamiento(con);
+            try (PreparedStatement pstmt = con.prepareStatement(sql);
+                 ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    Acogida acogida = new Acogida(
+                            rs.getString("ID_ACOGIDA"),
+                            Especie.valueOf(rs.getString("ESPECIE")),
+                            LocalDate.parse(rs.getString("FECHA_AC")),
+                            EstadoAnimal.valueOf(rs.getString("ESTADO"))
+                    );
+                    acogida.setAnimal(this.getAnimalPorId(rs.getString("ID_ANIMAL")));
+                    acogida.setPersona(this.getPersonaPorDni(rs.getString("DNI_PERSONA")));
+                    acogidas.add(acogida);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.format("[DB] Error al recuperar acogidas: %s\n", e.getMessage());
+        }
+        return acogidas;
+    }
 
     public boolean finalizarAcogida(String idAcogida) {
         if (idAcogida == null) {

@@ -10,6 +10,7 @@ public class Acogida {
 	private LocalDate fecha_ac;
 	private EstadoAnimal estado;
 	private Animal animal;
+	private Persona persona;
 	
 	public Acogida(String id_a, Especie especie, LocalDate fecha_ac, EstadoAnimal estado) {
 		this.id_a = id_a;
@@ -27,6 +28,8 @@ public class Acogida {
 	public Especie getEspecie() {return especie;}
 	public Animal getAnimal() {return animal;}
 	public void setAnimal(Animal animal) {this.animal = animal;}
+	public Persona getPersona() {return persona;};
+	public void setPersona(Persona persona) {this.persona = persona;}
 
 
 	@Override
@@ -55,4 +58,6 @@ public class Acogida {
 	}
 
 
+	
+	
 }

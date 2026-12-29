@@ -43,6 +43,7 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableRowSorter;
 
+import es.deusto.ingenieria.g23.domain.Acogida;
 import es.deusto.ingenieria.g23.domain.Administrador;
 import es.deusto.ingenieria.g23.domain.Animal;
 import es.deusto.ingenieria.g23.domain.Apadrinamiento;
@@ -70,6 +71,8 @@ public class PantallaAdministracion extends JFrame {
 	private static final Color BOTON_EDITAR_HOVER = new Color(0x2C, 0x3E, 0x50);
 	private static final Color BOTON_ELIMINAR = new Color(0xE6, 0x39, 0x46);
 	private static final Color BOTON_ELIMINAR_HOVER = new Color(0xC1, 0x12, 0x1F);
+	private static final Color BOTON_DETALLES = new Color(0x1B, 0x43, 0x32);
+	private static final Color BOTON_DETALLES_HOVER = new Color(0x40, 0x91, 0x6C);
 	private static final Color SELECCION_TABLA = new Color(0xE8, 0xF5, 0xE9);
 	private static final Color DIALOGO_FONDO = Color.WHITE;
 	private static final Color DIALOGO_TEXTO = new Color(0x47, 0x55, 0x69);
@@ -117,6 +120,11 @@ public class PantallaAdministracion extends JFrame {
 	private JTable tablaApadrinamientos;
 	private List<Apadrinamiento> listaApadrinamientos;
 	
+	private List<Acogida> listaAcogidas;
+	private AcogidaTableModel modeloAcogidas;
+	private JTable tablaAcogidas;
+	private JLabel lblResumenAcogidas;
+	
 	//IAG (herramienta: GitHub Copilot)
 	@SuppressWarnings("this-escape")
 	public PantallaAdministracion(Persona usuario) {
@@ -133,6 +141,7 @@ public class PantallaAdministracion extends JFrame {
 		this.listaSolicitudes = gestorBD.getSolicitudes();
 		this.listaCitas = gestorBD.getCitas();
 		this.listaApadrinamientos = gestorBD.getApadrinamientos();
+		this.listaAcogidas = gestorBD.getAcogidas();
 
 		setTitle("Panel de Administración - Usuario: " + adminActual.getNombre());
 		setSize(1100, 700);
@@ -152,6 +161,7 @@ public class PantallaAdministracion extends JFrame {
 		contenido.add(crearPanelAgenda(), "CITAS");
 		contenido.add(new PanelInventario(), "INVENTARIO");
 		contenido.add(crearPanelApadrinamientos(), "APADRINAMIENTOS");
+		contenido.add(crearPanelAcogidas(), "ACOGIDAS");
 
 		java.util.List<BotonRedondeado> botonesNav = new java.util.ArrayList<>();
 		for (Component c : sidebar.getComponents()) {
@@ -192,7 +202,7 @@ public class PantallaAdministracion extends JFrame {
 		sidebar.add(encabezado, BorderLayout.NORTH);
 
 		JPanel navegacion = new JPanel();
-		navegacion.setLayout(new GridLayout(5, 1, 0, 8));
+		navegacion.setLayout(new GridLayout(6, 1, 0, 8));
 		navegacion.setOpaque(false);
 		navegacion.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
 
@@ -201,21 +211,25 @@ public class PantallaAdministracion extends JFrame {
 		BotonRedondeado btnCitas = new BotonRedondeado("Agenda de Citas", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		BotonRedondeado btnInventario = new BotonRedondeado("Inventario", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		BotonRedondeado btnApadrinamientos = new BotonRedondeado("Apadrinamientos", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
+		BotonRedondeado btnAcogidas = new BotonRedondeado("Acogidas", new Color(0x1B, 0x43, 0x32), new Color(0x40, 0x91, 0x6C), 10);
 		btnAnimales.setHorizontalAlignment(SwingConstants.LEFT);
 		btnSolicitudes.setHorizontalAlignment(SwingConstants.LEFT);
 		btnCitas.setHorizontalAlignment(SwingConstants.LEFT);
 		btnInventario.setHorizontalAlignment(SwingConstants.LEFT);
 		btnApadrinamientos.setHorizontalAlignment(SwingConstants.LEFT);
+		btnAcogidas.setHorizontalAlignment(SwingConstants.LEFT);
 		btnAnimales.setName("ANIMALES");
 		btnSolicitudes.setName("SOLICITUDES");
 		btnCitas.setName("CITAS");
 		btnInventario.setName("INVENTARIO");
 		btnApadrinamientos.setName("APADRINAMIENTOS");
+		btnAcogidas.setName("ACOGIDAS");
 		navegacion.add(btnAnimales);
 		navegacion.add(btnSolicitudes);
 		navegacion.add(btnCitas);
 		navegacion.add(btnInventario);
 		navegacion.add(btnApadrinamientos);
+		navegacion.add(btnAcogidas);
 		sidebar.add(navegacion, BorderLayout.CENTER);
 
 		JLabel usuario = new JLabel("Usuario: " + adminActual.getNombre());
@@ -953,7 +967,8 @@ public class PantallaAdministracion extends JFrame {
 				}
 			}
 		});
-
+		
+		actualizarResumenAcogidasYApadrinamientos();
 		panel.add(cabecera, BorderLayout.NORTH);
 		panel.add(crearScrollTabla(tablaApadrinamientos), BorderLayout.CENTER);
 		return panel;
@@ -984,7 +999,7 @@ public class PantallaAdministracion extends JFrame {
 		if (gestorBD.modificarCuotaApadrinamiento(ap.getId(), nuevaCuota)) {
 			ap.setCuotaMensual(nuevaCuota);
 			modeloApadrinamientos.fireTableDataChanged();
-			actualizarResumenApadrinamientos();
+			actualizarResumenAcogidasYApadrinamientos();
 			JOptionPane.showMessageDialog(this, "Cuota mensual actualizada correctamente.",
 					"Apadrinamiento actualizado", JOptionPane.INFORMATION_MESSAGE);
 		} else {
@@ -1006,7 +1021,7 @@ public class PantallaAdministracion extends JFrame {
 		if (gestorBD.borrarApadrinamiento(ap.getId())) {
 			listaApadrinamientos.remove(fila);
 			modeloApadrinamientos.fireTableDataChanged();
-			actualizarResumenApadrinamientos();
+			actualizarResumenAcogidasYApadrinamientos();
 			JOptionPane.showMessageDialog(this, "Apadrinamiento cancelado.",
 					"Apadrinamiento cancelado", JOptionPane.INFORMATION_MESSAGE);
 		} else {
@@ -1015,7 +1030,16 @@ public class PantallaAdministracion extends JFrame {
 		}
 	}
 
-	private void actualizarResumenApadrinamientos() {
+	private void actualizarResumenAcogidasYApadrinamientos() {
+		if (lblResumenAcogidas != null) {
+			int activas = 0;
+			for (Acogida a : listaAcogidas) {
+				if (a.getEstado() == EstadoAnimal.EN_ACOGIDA) {
+					activas++;
+				}
+			}
+			lblResumenAcogidas.setText("Acogidas activas: " + activas + "   |   Total registradas: " + listaAcogidas.size());
+		}
 		if (lblResumenApadrinamientos != null) {
 			double cuotaTotal = 0;
 			for (Apadrinamiento ap : listaApadrinamientos) {
@@ -1024,6 +1048,123 @@ public class PantallaAdministracion extends JFrame {
 			lblResumenApadrinamientos.setText(String.format(Locale.forLanguageTag("es-ES"),
 					"Apadrinamientos activos: %d   |   Recaudación mensual total: %.2f €/mes",
 					listaApadrinamientos.size(), cuotaTotal));
+		}
+	}
+	
+	private JPanel crearPanelAcogidas() {
+		JPanel panel = new JPanel(new BorderLayout(0, 12));
+		panel.setBackground(FONDO_TARJETA);
+		panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+		JPanel cabecera = new JPanel(new BorderLayout());
+		cabecera.setOpaque(false);
+		JLabel titulo = new JLabel("Gestión de Acogidas");
+		titulo.setFont(crearFuente(Font.BOLD, 16));
+		titulo.setForeground(TEXTO_PRINCIPAL);
+		lblResumenAcogidas = new JLabel();
+		lblResumenAcogidas.setFont(FUENTE_CONTENIDO);
+		lblResumenAcogidas.setForeground(TEXTO_SECUNDARIO);
+		cabecera.add(titulo, BorderLayout.WEST);
+		cabecera.add(lblResumenAcogidas, BorderLayout.EAST);
+
+		modeloAcogidas = new AcogidaTableModel(listaAcogidas, true);
+		tablaAcogidas = new JTable(modeloAcogidas);
+		tablaAcogidas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		tablaAcogidas.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+		tablaAcogidas.getColumnModel().getColumn(0).setPreferredWidth(65);
+
+		int colEstado = modeloAcogidas.getColumnaEstado();
+		int colDetalles = modeloAcogidas.getColumnaDetalles();
+		int colFinalizar = modeloAcogidas.getColumnaFinalizar();
+
+		tablaAcogidas.getColumnModel().getColumn(colEstado).setCellRenderer(crearRendererEstadoAnimalPildora());
+		tablaAcogidas.getColumnModel().getColumn(colDetalles).setMinWidth(105);
+		tablaAcogidas.getColumnModel().getColumn(colDetalles).setMaxWidth(120);
+		tablaAcogidas.getColumnModel().getColumn(colDetalles).setCellRenderer(
+				crearRendererBoton("Detalles", BOTON_DETALLES, BOTON_DETALLES_HOVER));
+		tablaAcogidas.getColumnModel().getColumn(colFinalizar).setMinWidth(105);
+		tablaAcogidas.getColumnModel().getColumn(colFinalizar).setMaxWidth(120);
+		tablaAcogidas.getColumnModel().getColumn(colFinalizar).setCellRenderer(
+				crearRendererBoton("Finalizar", BOTON_ELIMINAR, BOTON_ELIMINAR_HOVER));
+		estilizarTabla(tablaAcogidas);
+
+		tablaAcogidas.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				int columnaClic = tablaAcogidas.columnAtPoint(e.getPoint());
+				int filaClic = tablaAcogidas.rowAtPoint(e.getPoint());
+				if (filaClic != -1) {
+					if (columnaClic == colDetalles) {
+						detallesAcogida(filaClic);
+					} else if (columnaClic == colFinalizar) {
+						finalizarAcogida(filaClic);
+					}
+				}
+			}
+		});
+
+		actualizarResumenAcogidas();
+
+		panel.add(cabecera, BorderLayout.NORTH);
+		panel.add(crearScrollTabla(tablaAcogidas), BorderLayout.CENTER);
+		return panel;
+	}
+
+	private void detallesAcogida(int fila) {
+		Acogida acogida = listaAcogidas.get(fila);
+		Animal animal = acogida.getAnimal();
+		String fecha = (acogida.getFecha_ac() != null)
+				? acogida.getFecha_ac().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+				: "Sin fecha";
+		String estadoTexto = (acogida.getEstado() == EstadoAnimal.EN_ACOGIDA) ? "En acogida activa" : "Finalizada";
+		String mensaje = "ID de Acogida: " + acogida.getId_a()
+				+ "\nAnimal: " + (animal != null ? animal.getNombre() + " (" + animal.getId() + ")" : "Sin asignar")
+				+ "\nEspecie: " + acogida.getEspecie()
+				+ (animal != null ? "\nRaza: " + animal.getRaza() : "")
+				+ "\nFecha de inicio: " + fecha
+				+ "\nEstado: " + estadoTexto;
+		JOptionPane.showMessageDialog(this, mensaje, "Detalles de la Acogida", JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	private void finalizarAcogida(int fila) {
+		Acogida seleccionada = listaAcogidas.get(fila);
+		if (seleccionada.getEstado() != EstadoAnimal.EN_ACOGIDA) {
+			JOptionPane.showMessageDialog(this, "Esta acogida ya está finalizada.",
+					"Aviso", JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		String nombreAnimal = (seleccionada.getAnimal() != null) ? seleccionada.getAnimal().getNombre() : "el animal";
+		int conf = JOptionPane.showConfirmDialog(this,
+				"¿Deseas finalizar la acogida de " + nombreAnimal + "?\nEl animal volverá a estar disponible en el catálogo.",
+				"Finalizar acogida", JOptionPane.YES_NO_OPTION);
+		if (conf != JOptionPane.YES_OPTION) {
+			return;
+		}
+		if (gestorBD.finalizarAcogida(seleccionada.getId_a())) {
+			seleccionada.setEstado(EstadoAnimal.DISPONIBLE);
+			if (seleccionada.getAnimal() != null) {
+				seleccionada.getAnimal().setEstado(EstadoAnimal.DISPONIBLE);
+			}
+			modeloAcogidas.fireTableDataChanged();
+			actualizarResumenAcogidas();
+			PantallaCatalogo.refrescarCatalogoSiAbierto();
+			JOptionPane.showMessageDialog(this, "Acogida finalizada correctamente para " + nombreAnimal + ".",
+					"Acogida finalizada", JOptionPane.INFORMATION_MESSAGE);
+		} else {
+			JOptionPane.showMessageDialog(this, "Error al finalizar la acogida en la base de datos.",
+					"Error de BBDD", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private void actualizarResumenAcogidas() {
+		if (lblResumenAcogidas != null) {
+			int activas = 0;
+			for (Acogida a : listaAcogidas) {
+				if (a.getEstado() == EstadoAnimal.EN_ACOGIDA) {
+					activas++;
+				}
+			}
+			lblResumenAcogidas.setText("Acogidas activas: " + activas + "   |   Total registradas: " + listaAcogidas.size());
 		}
 	}
 	

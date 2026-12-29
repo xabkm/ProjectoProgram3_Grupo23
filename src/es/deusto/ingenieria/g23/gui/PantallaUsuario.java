@@ -1273,56 +1273,6 @@ public class PantallaUsuario extends JFrame {
 		};
 	}
 
-	private static class AcogidaTableModel extends AbstractTableModel {
-		private static final long serialVersionUID = 1L;
-		private static final String[] COLUMNAS = {
-				"ID", "Animal", "Especie", "Fecha Inicio", "Estado", "Detalles", "Finalizar"
-		};
-		private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-		private final List<Acogida> acogidas;
-
-		AcogidaTableModel(List<Acogida> acogidas) {
-			this.acogidas = acogidas;
-		}
-
-		@Override
-		public int getRowCount() {
-			return acogidas.size();
-		}
-
-		@Override
-		public int getColumnCount() {
-			return COLUMNAS.length;
-		}
-
-		@Override
-		public String getColumnName(int column) {
-			return COLUMNAS[column];
-		}
-
-		@Override
-		public Object getValueAt(int rowIndex, int columnIndex) {
-			Acogida a = acogidas.get(rowIndex);
-			Animal animal = a.getAnimal();
-			switch (columnIndex) {
-			case 0:
-				return a.getId_a();
-			case 1:
-				return (animal != null) ? animal.getNombre() : "Sin asignar";
-			case 2:
-				return a.getEspecie();
-			case 3:
-				return (a.getFecha_ac() != null) ? a.getFecha_ac().format(formatoFecha) : "Sin fecha";
-			case 4:
-				return a.getEstado();
-			case 5:
-			case 6:
-				return "";
-			default:
-				return null;
-			}
-		}
-	}
 
 	
 
