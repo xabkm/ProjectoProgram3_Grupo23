@@ -672,9 +672,11 @@ public class GestorBD {
         return acogidas;
     }
     
+    //IAG (herramienta: Antigravity)
+    //ADAPTADO (corregido el nombre de la columna FECHA_AC por FECHA_INICIO en la consulta de acogidas)
     public List<Acogida> getAcogidas() {
     	List<Acogida> acogidas = new ArrayList<>();
-        String sql = "SELECT * FROM ACOGIDA ORDER BY FECHA_AC DESC";
+        String sql = "SELECT * FROM ACOGIDA ORDER BY FECHA_INICIO DESC";
         try (Connection con = conectar()) {
             asegurarTablasAcogidaYApadrinamiento(con);
             try (PreparedStatement pstmt = con.prepareStatement(sql);
@@ -683,7 +685,7 @@ public class GestorBD {
                     Acogida acogida = new Acogida(
                             rs.getString("ID_ACOGIDA"),
                             Especie.valueOf(rs.getString("ESPECIE")),
-                            LocalDate.parse(rs.getString("FECHA_AC")),
+                            LocalDate.parse(rs.getString("FECHA_INICIO")),
                             EstadoAnimal.valueOf(rs.getString("ESTADO"))
                     );
                     acogida.setAnimal(this.getAnimalPorId(rs.getString("ID_ANIMAL")));
@@ -1267,21 +1269,26 @@ public class GestorBD {
         return Inventario.conDatosDePrueba().getProductos();
     }
 
+    //IAG (herramienta: Antigravity)
+    //ADAPTADO (incluidas todas las tablas de la BBDD en orden seguro respecto a claves foráneas al borrar la BBDD)
     public void borrarBBDD() {
-        String sql1 = "DROP TABLE IF EXISTS SOLICITUD_ADOPCION;";
-        String sql2 = "DROP TABLE IF EXISTS CITAS;";
-        String sql3 = "DROP TABLE IF EXISTS ANIMAL;";
-        String sql4 = "DROP TABLE IF EXISTS PERSONA;";
+        String[] sentenciasDrop = {
+            "DROP TABLE IF EXISTS SOLICITUD_ADOPCION;",
+            "DROP TABLE IF EXISTS CITAS;",
+            "DROP TABLE IF EXISTS ACOGIDA;",
+            "DROP TABLE IF EXISTS APADRINAMIENTO;",
+            "DROP TABLE IF EXISTS MOVIMIENTO_STOCK;",
+            "DROP TABLE IF EXISTS PRODUCTO;",
+            "DROP TABLE IF EXISTS ANIMAL;",
+            "DROP TABLE IF EXISTS PERSONA;"
+        };
 
         try (Connection con = conectar();
-             PreparedStatement pStmt1 = con.prepareStatement(sql1);
-             PreparedStatement pStmt2 = con.prepareStatement(sql2);
-             PreparedStatement pStmt3 = con.prepareStatement(sql3);
-             PreparedStatement pStmt4 = con.prepareStatement(sql4)) {
-
-            if (!pStmt1.execute() && !pStmt2.execute() && !pStmt3.execute() && !pStmt4.execute()) {
-                System.out.println("[DB] Tablas borradas correctamente.");
+             Statement stmt = con.createStatement()) {
+            for (String sql : sentenciasDrop) {
+                stmt.execute(sql);
             }
+            System.out.println("[DB] Tablas borradas correctamente.");
         } catch (Exception e) {
             System.err.format("[DB] Error al borrar las tablas: %s\n", e.getMessage());
         }

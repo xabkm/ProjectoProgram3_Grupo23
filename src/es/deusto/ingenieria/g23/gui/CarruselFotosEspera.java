@@ -40,7 +40,7 @@ public class CarruselFotosEspera extends JPanel implements Runnable {
     private static final long DURACION_DIAPOSITIVA_MS = 4500L;
 
     private final JFrame ventanaPadre;
-    private final List<Animal> listaAnimales;
+    private volatile List<Animal> listaAnimales;
     private final List<Animal> animalesDisponibles;
 
     private volatile boolean ejecutando = true;
@@ -72,7 +72,7 @@ public class CarruselFotosEspera extends JPanel implements Runnable {
 
     public CarruselFotosEspera(JFrame ventanaPadre, List<Animal> listaAnimales) {
         this.ventanaPadre = ventanaPadre;
-        this.listaAnimales = (listaAnimales != null) ? listaAnimales : new ArrayList<>();
+        this.listaAnimales = (listaAnimales != null) ? new ArrayList<>(listaAnimales) : new ArrayList<>();
         this.animalesDisponibles = new ArrayList<>();
         this.ultimaActividadTimestamp = System.currentTimeMillis();
 
@@ -242,9 +242,16 @@ public class CarruselFotosEspera extends JPanel implements Runnable {
         }
     }
 
+    //IAG (herramienta: Antigravity)
+    //ADAPTADO (actualización segura entre hilos de la lista de animales del carrusel al recargar el catálogo)
+    public void actualizarAnimales(List<Animal> nuevosAnimales) {
+        this.listaAnimales = (nuevosAnimales != null) ? new ArrayList<>(nuevosAnimales) : new ArrayList<>();
+    }
+
     private void actualizarListaDisponibles() {
         animalesDisponibles.clear();
-        for (Animal a : listaAnimales) {
+        List<Animal> snapshot = this.listaAnimales;
+        for (Animal a : snapshot) {
             if (a != null && a.getEstado() == EstadoAnimal.DISPONIBLE) {
                 animalesDisponibles.add(a);
             }

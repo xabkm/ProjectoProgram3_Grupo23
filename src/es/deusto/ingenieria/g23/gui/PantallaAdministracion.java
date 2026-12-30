@@ -761,6 +761,8 @@ public class PantallaAdministracion extends JFrame {
 		return panel;
 	}
 
+	//IAG (herramienta: Antigravity)
+	//ADAPTADO (corregido el flujo de adopción: el animal pasa a ADOPTADO al aprobar la solicitud y vuelve a DISPONIBLE si se rechaza, revierte o elimina)
 	// Abre un diálogo para aprobar, rechazar o cambiar el estado de la solicitud seleccionada
 	private void gestionarSolicitud(int fila) {
 		SolicitudAdopcion seleccionada = listaSolicitudes.get(fila);
@@ -785,9 +787,27 @@ public class PantallaAdministracion extends JFrame {
 				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 
 		if (opcion == JOptionPane.OK_OPTION) {
+			EstadoSolicitud estadoAnterior = seleccionada.getEstado();
 			EstadoSolicitud nuevoEstado = (EstadoSolicitud) comboEstado.getSelectedItem();
 			if (gestorBD.modificarEstadoSolicitud(seleccionada.getId(), nuevoEstado)) {
 				seleccionada.setEstado(nuevoEstado);
+				Animal animal = seleccionada.getAnimal();
+				if (animal != null) {
+					if (nuevoEstado == EstadoSolicitud.APROBADA) {
+						animal.setEstado(EstadoAnimal.ADOPTADO);
+						String dniAdoptante = (seleccionada.getSolicitante() != null)
+								? seleccionada.getSolicitante().getDni()
+								: null;
+						gestorBD.modificarAnimal(animal, dniAdoptante);
+						actualizarEstadoAnimalEnLista(animal.getId(), EstadoAnimal.ADOPTADO);
+					} else if ((nuevoEstado == EstadoSolicitud.RECHAZADA || nuevoEstado == EstadoSolicitud.PENDIENTE)
+							&& (estadoAnterior == EstadoSolicitud.APROBADA
+									|| animal.getEstado() == EstadoAnimal.ADOPTADO)) {
+						animal.setEstado(EstadoAnimal.DISPONIBLE);
+						gestorBD.modificarAnimal(animal, null);
+						actualizarEstadoAnimalEnLista(animal.getId(), EstadoAnimal.DISPONIBLE);
+					}
+				}
 				modeloSolicitudes.fireTableDataChanged();
 			} else {
 				JOptionPane.showMessageDialog(this, "Error al actualizar la solicitud en la base de datos.",
@@ -809,6 +829,13 @@ public class PantallaAdministracion extends JFrame {
 
 		if (confirmacion == JOptionPane.YES_OPTION) {
 			if (gestorBD.borrarSolicitud(seleccionada.getId())) {
+				Animal animal = seleccionada.getAnimal();
+				if (animal != null && (seleccionada.getEstado() == EstadoSolicitud.APROBADA
+						|| animal.getEstado() == EstadoAnimal.ADOPTADO)) {
+					animal.setEstado(EstadoAnimal.DISPONIBLE);
+					gestorBD.modificarAnimal(animal, null);
+					actualizarEstadoAnimalEnLista(animal.getId(), EstadoAnimal.DISPONIBLE);
+				}
 				listaSolicitudes.remove(fila);
 				modeloSolicitudes.fireTableDataChanged();
 			} else {
@@ -816,6 +843,22 @@ public class PantallaAdministracion extends JFrame {
 						"Error de BBDD", JOptionPane.ERROR_MESSAGE);
 			}
 		}
+	}
+
+	private void actualizarEstadoAnimalEnLista(String idAnimal, EstadoAnimal nuevoEstado) {
+		if (idAnimal != null) {
+			for (Animal a : listaAnimales) {
+				if (idAnimal.equals(a.getId())) {
+					a.setEstado(nuevoEstado);
+					break;
+				}
+			}
+		}
+		if (modeloAnimales != null) {
+			modeloAnimales.fireTableDataChanged();
+		}
+		actualizarResumenKPIs();
+		PantallaCatalogo.refrescarCatalogoSiAbierto();
 	}
 
 	// Pestaña de citas

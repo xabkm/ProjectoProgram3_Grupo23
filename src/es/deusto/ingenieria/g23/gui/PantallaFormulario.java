@@ -159,18 +159,15 @@ public class PantallaFormulario extends JFrame {
 
 				
 				if (gestorBD.insertarSolicitud(solicitud)) {
-					animal.setEstado(EstadoAnimal.ADOPTADO);
-					gestorBD.modificarAnimal(animal, persona.getDni());
-
 					JOptionPane.showMessageDialog(panelPrincipal,
-							"La solicitud (" + solicitud.getId() + ") ha sido confirmada.\nFecha: "
+							"La solicitud (" + solicitud.getId() + ") ha sido registrada y queda pendiente de aprobación.\nFecha: "
 									+ solicitud.getFechaSolicitud().toLocalDate()
 									+ "\nDNI: " + persona.getDni());
-					
 				} else {
 					JOptionPane.showMessageDialog(panelPrincipal,
 							"Error al guardar la solicitud en la base de datos.",
 							"Error de BBDD", JOptionPane.ERROR_MESSAGE);
+					return;
 				}
 				
 				
@@ -185,6 +182,10 @@ public class PantallaFormulario extends JFrame {
 				    panelPrincipal.repaint();
 				} else {
 					panelPrincipal.dispose();
+					if (ventanaDetalle != null) {
+						ventanaDetalle.dispose();
+					}
+					PantallaCatalogo.refrescarCatalogoSiAbierto();
 				}
 				
 			}

@@ -56,6 +56,7 @@ public class PantallaCatalogo extends JFrame {
 	private JCheckBox chkDisponibles;
 	private List<Animal> animales;
 	private GestorBD gestorBD;
+	private transient CarruselFotosEspera carruselEspera;
 
 	public PantallaCatalogo() {
 		gestorBD = new GestorBD();
@@ -242,11 +243,14 @@ public class PantallaCatalogo extends JFrame {
 				});
 
 				recargarAnimales();
-				new CarruselFotosEspera(this, animales);
+				carruselEspera = new CarruselFotosEspera(this, animales);
 			}
 
 			public void recargarAnimales() {
 				animales = gestorBD.getAnimales();
+				if (carruselEspera != null) {
+					carruselEspera.actualizarAnimales(animales);
+				}
 				mostrarAnimales();
 			}
 

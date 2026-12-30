@@ -38,9 +38,11 @@ public class Acogida {
 	}
 
 	
+	//IAG (herramienta: Antigravity)
+	//ADAPTADO (corregido hashCode para ser consistente con todos los campos comparados en equals)
 	@Override
 	public int hashCode() {
-		return Objects.hash(especie, estado);
+		return Objects.hash(id_a, especie, fecha_ac, estado);
 	}
 
 
